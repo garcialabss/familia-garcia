@@ -112,7 +112,7 @@ function bindSwipe(root){root.querySelectorAll('.row').forEach(r=>{let x0=null,y
 
 // ---------- INÍCIO ----------
 function inicio(){const m=M[cur],c=calc(m),s=st(m.k);$('mname').textContent=mlabel(m);
- const now=c.ER-c.CP,prev=c.E-c.C;
+ const now=c.ER-c.CP,prev=c.E-c.C;window.__bgMood&&window.__bgMood(prev);
  anim($('hSal'),now,fmtBig,true);$('hSal').classList.toggle('neg',now<0);
  anim($('hRec'),c.ER);anim($('hPor'),c.np);$('hPrev').textContent=fmt(prev);$('hPrev').className='num mask '+(prev<0?'neg':'pos');
  $('hNote').textContent=(prev<0?`Este mês vai faltar ${fmt(-prev)}`:`Este mês vão sobrar ${fmt(prev)}`)+(m.note?' · '+m.note:'');
@@ -181,7 +181,7 @@ function brasil(){fundo();const x=+$('xin').value,rq=+$('rq').value||0,th=$('th'
  const end=+$('ida').value,lab=MES[end%12]+' '+(2027+Math.floor(end/12));
  // anel e marcos
  const p=debtPaid(),cardsPaid=Math.min(K.debt,p.c||0),extra=FL.reduce((a,f)=>a+ +f.v,0);let ganhos=0;Object.values(S).forEach(s=>(s.x||[]).forEach(q=>{if(typ(q)==='e'&&q.ok)ganhos+=+q.v}));
- const pc=Math.min(100,(cardsPaid+extra+ganhos)/(K.debt+mt)*100);$('bPc').textContent=Math.round(pc)+'%';window.__drawLogo&&window.__drawLogo(pc);$('bRing').style.strokeDashoffset=339.3*(1-pc/100);
+ const pc=Math.min(100,(cardsPaid+extra+ganhos)/(K.debt+mt)*100);$('bPc').textContent=Math.round(pc)+'%';window.__drawLogo&&window.__drawLogo(pc);window.__bgProgress&&window.__bgProgress(pc);$('bRing').style.strokeDashoffset=339.3*(1-pc/100);
  const now=new Date(),nowIdx=(now.getFullYear()-2027)*12+now.getMonth(),left=Math.max(0,end-Math.max(nowIdx,-1));
  $('bIda').textContent=lab;$('bLeft').textContent=left>0?`faltam ${left} meses`:'é já!';
  const E=exitInfo();
