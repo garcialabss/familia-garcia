@@ -412,7 +412,7 @@ $('fab').onclick=()=>{$('shc').innerHTML=`<h3>Novo lançamento · ${esc(mlabel(M
  <label class="fld" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="nok" style="width:22px;height:22px" checked> Já está pago / recebido</label>
  <div class="row2"><button type="button" class="b o" id="nx">Cancelar</button><button class="b bl">Guardar</button></div></form>`;sh.classList.add('on');
  let t='c';$('nt').onclick=e=>{const b=e.target.closest('button');if(!b)return;t=b.dataset.t;document.querySelectorAll('#nt button').forEach(x=>x.classList.toggle('on',x===b));$('ncw').style.display=t==='e'?'none':''};
- $('nx').onclick=close;$('nf').onsubmit=e=>{e.preventDefault();const k=M[cur].k;st(k).x.push({id:Date.now().toString(36),t,n:$('nn').value.trim(),v:+$('nv').value,c:t==='c'?$('nc').value:'Entradas',w:$('nw').value,ok:$('nok').checked,by:ME,t:Date.now()});save(k);close();all();toast(t==='e'?'Receita lançada ✓':'Despesa lançada ✓')}};
+ $('nx').onclick=close;$('nf').onsubmit=e=>{e.preventDefault();const k=M[cur].k;st(k).x.push({id:Date.now().toString(36),t,n:$('nn').value.trim(),v:+$('nv').value,c:t==='c'?$('nc').value:'Entradas',w:$('nw').value,ok:$('nok').checked,by:ME,ts:Date.now()});save(k);close();all();toast(t==='e'?'Receita lançada ✓':'Despesa lançada ✓')}};
 $('alist').onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;A[b.dataset.act]=!A[b.dataset.act];saveA();plano()};
 {const o=[];for(let i=12;i<36;i++)o.push(`<option value="${i}">${MES[i%12]} ${2027+Math.floor(i/12)}</option>`);$('ida').innerHTML=o.join('');$('ida').value='23';
  try{const v=JSON.parse(localStorage.getItem('cf_p28')||'{}');if(v.ida)$('ida').value=v.ida;if(v.vm)$('vm').value=v.vm;if(v.vc)$('vc').value=v.vc}catch(e){}}
