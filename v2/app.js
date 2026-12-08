@@ -97,7 +97,7 @@ const avCol=id=>id===ME?'#3d7bff':'#21c77a';
 // ---------- linhas (com deslizar para pagar) ----------
 function rowHTML(id,cat,name,who,note,plan,x,inc){const ok=x&&x.ok,v=val(plan,x),part=!ok&&hasV(x)&&+x.v>0;
  const by=ok&&x&&x.by&&NAMES[x.by]?' · ✓ '+esc(NAMES[x.by]):'';
- return `<div class="sw${ok?' undo':''}"><div class="act">${ok?'Desmarcar':(inc?'Recebido ✓':'Pagar ✓')}</div><div class="row ${ok?'ok':''}" data-id="${esc(id)}" data-inc="${inc?1:0}"><span class="ic" style="background:${CC[cat]||'#667'}">${ini(name)}</span><div><div class="n">${esc(name)}</div><div class="s">${esc(who)}${note?' · '+esc(note):''}${by}</div></div><div class="v"><b class="num mask" style="color:${inc?'var(--gd)':'inherit'}">${fmt(v)}</b><span class="st ${ok?'ok':part?'pa':'pe'}">${ok?(inc?'Recebido':'Pago'):part?'Em parte':'Pendente'}</span></div></div></div>`}
+ return `<div class="sw${ok?' undo':''}"><div class="act">${ok?'Desmarcar':(inc?'Recebido ✓':'Pagar ✓')}</div><div class="row ${ok?'ok':''}" data-id="${esc(id)}" data-inc="${inc?1:0}">${window.__icTile(id,name,cat,inc)}<div><div class="n">${esc(name)}</div><div class="s">${esc(who)}${note?' · '+esc(note):''}${by}</div></div><div class="v"><b class="num mask" style="color:${inc?'var(--gd)':'inherit'}">${fmt(v)}</b><span class="st ${ok?'ok':part?'pa':'pe'}">${ok?(inc?'Recebido':'Pago'):part?'Em parte':'Pendente'}</span></div></div></div>`}
 function find(id){const m=M[cur],s=st(m.k);if(id.startsWith('x:')){const x=s.x.find(q=>'x:'+q.id===id);return x&&{x:true,o:x,name:x.n,plan:+x.v,inc:typ(x)==='e'}}
  const e=m.e.find(q=>q[0]===id);if(e)return{o:s.i[id]||(s.i[id]={ok:false,v:null}),name:e[1],plan:e[3],inc:true};const c=m.c.find(q=>q[0]===id);return c&&{o:s.i[id]||(s.i[id]={ok:false,v:null}),name:c[2],plan:c[4],note:c[5],inc:false}}
 function toggle(id,from){const f=find(id);if(!f)return;f.o.ok=!f.o.ok;f.o.by=ME;f.o.t=Date.now();if(f.x)f.o.ts=Date.now();save(M[cur].k);after(f,id,true)}
@@ -122,11 +122,11 @@ function inicio(){const m=M[cur],c=calc(m),s=st(m.k);$('mname').textContent=mlab
  $('next4').innerHTML=pend.length?pend.map(q=>rowHTML(q[0],q[1],q[2],q[3],q[5],q[4],s.i[q[0]],false)).join(''):'<div class="empty">Não há contas por pagar este mês. 🎉</div>';bindSwipe($('next4'));
  $('allC').textContent=c.n>4?`Ver todas (${c.n})`:'Ver todas';
  // movimentos
- const ev=[];Object.entries(s.i).forEach(([id,o])=>{if(o.ok&&o.t){const e=m.e.find(q=>q[0]===id),cc=m.c.find(q=>q[0]===id);if(e||cc)ev.push({t:o.t,by:o.by,n:e?e[1]:cc[2],v:val(e?e[3]:cc[4],o),inc:!!e})}});
- s.x.forEach(x=>{const t=when(x);if(t)ev.push({t,by:x.by,n:x.n,v:+x.v,inc:typ(x)==='e',x:true,ok:x.ok})});
+ const ev=[];Object.entries(s.i).forEach(([id,o])=>{if(o.ok&&o.t){const e=m.e.find(q=>q[0]===id),cc=m.c.find(q=>q[0]===id);if(e||cc)ev.push({t:o.t,by:o.by,n:e?e[1]:cc[2],v:val(e?e[3]:cc[4],o),inc:!!e,id,cat:e?'Entradas':cc[1]})}});
+ s.x.forEach(x=>{const t=when(x);if(t)ev.push({t,by:x.by,n:x.n,v:+x.v,inc:typ(x)==='e',x:true,ok:x.ok,id:'x:'+x.id,cat:x.c})});
  ev.sort((a,b)=>b.t-a.t);const lab=t=>{const d=new Date(t),td=new Date();const y=new Date();y.setDate(td.getDate()-1);if(d.toDateString()===td.toDateString())return'Hoje';if(d.toDateString()===y.toDateString())return'Ontem';return d.getDate()+' '+MES[d.getMonth()]};
  let h='',lastL='';ev.slice(0,8).forEach(e=>{const L=lab(e.t);if(L!==lastL){h+=`<div class="day">${L}</div>`;lastL=L}const who=NAMES[e.by]||'Alguém';const verb=e.inc?'recebeu':e.x?(e.ok?'lançou':'previu'):'pagou';
-  h+=`<div class="mv"><span class="av" style="background:${avCol(e.by)}">${ini(who)}</span><div><div class="t"><b>${esc(who)}</b> ${verb} ${esc(e.n)}</div><div class="s">${new Date(e.t).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})}</div></div><b class="num mask" style="color:${e.inc?'var(--gd)':'var(--ink)'}">${e.inc?'+':'-'}${fmt(e.v)}</b></div>`});
+  h+=`<div class="mv"><span class="mvi">${window.__icTile(e.id||'',e.n,e.cat||'',e.inc,36)}<i class="who" style="background:${avCol(e.by)}">${ini(who)}</i></span><div><div class="t"><b>${esc(who)}</b> ${verb} ${esc(e.n)}</div><div class="s">${new Date(e.t).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})}</div></div><b class="num mask" style="color:${e.inc?'var(--gd)':'var(--ink)'}">${e.inc?'+':'-'}${fmt(e.v)}</b></div>`});
  $('mov').innerHTML=h||'<div class="empty">Ainda sem movimentos neste mês.<br>Quando alguém pagar ou receber, aparece aqui.</div>';$('mvN').textContent=ev.length?ev.length+' este mês':'';
  // donut
  const cat={};m.c.forEach(q=>cat[q[1]]=(cat[q[1]]||0)+val(q[4],s.i[q[0]]));s.x.forEach(x=>{if(typ(x)==='c')cat[x.c]=(cat[x.c]||0)+ +x.v});
@@ -156,7 +156,7 @@ function contas(){const m=M[cur],s=st(m.k);const show=(ok,w)=>!(F==='open'&&ok)&
 function debtPaid(){const p={};M.forEach(m=>{const s=st(m.k);m.c.forEach(c=>{const g=GRP[c[0]];if(g)p[g]=(p[g]||0)+paid(c[4],s.i[c[0]])});s.x.forEach(x=>{if(typ(x)==='c'&&x.c==='Cartões'&&x.ok)p.c=(p.c||0)+ +x.v})});return p}
 function dividas(){const p=debtPaid();let tot=0,all=0;
  $('dlist').innerHTML=DEB.map(d=>{const pd=p[d[0]]||0,f=Math.max(0,d[2]-pd);tot+=f;all+=d[2];const pc=Math.min(100,pd/d[2]*100);
-  return `<div class="dc" style="background:${DCOL[d[0]]||DCOL.fin}"><div class="h"><span>${esc(d[1])}<small>${esc(d[4])}</small></span><span>${f<=0?'✓ Paga':Math.round(pc)+'%'}</span></div><div class="f num mask">${fmt(f)}</div><div class="pb"><i style="width:${pc}%"></i></div><div class="k"><span>Pago <b class="num mask">${fmt(pd)}</b></span><span>Prestação <b class="num">${fmt(d[3])}</b></span><span>Faltam ~<b>${Math.ceil(f/d[3])}</b></span></div></div>`}).join('');
+  return `<div class="dc" style="background:${DCOL[d[0]]||DCOL.fin}"><div class="h"><span class="dt">${window.__icDebt(d[0])}<span>${esc(d[1])}<small>${esc(d[4])}</small></span></span><span>${f<=0?'✓ Paga':Math.round(pc)+'%'}</span></div><div class="f num mask">${fmt(f)}</div><div class="pb"><i style="width:${pc}%"></i></div><div class="k"><span>Pago <b class="num mask">${fmt(pd)}</b></span><span>Prestação <b class="num">${fmt(d[3])}</b></span><span>Faltam ~<b>${Math.ceil(f/d[3])}</b></span></div></div>`}).join('');
  anim($('dTot'),tot);const pc=all?(all-tot)/all*100:0;$('dPc').textContent=Math.round(pc)+'%';$('dRing').style.strokeDashoffset=289*(1-pc/100);$('dSub').textContent=`De ${fmt(all)} no início do plano`}
 
 // ---------- PLANO ----------
