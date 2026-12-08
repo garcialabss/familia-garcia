@@ -220,7 +220,7 @@ async function pushSheet(){const ap=A();const V=window.FCM_VAPID;const on=LS.get
  let msg='';if(isIOS&&!standalone)msg='No iPhone, os lembretes só funcionam com a app adicionada ao ecrã principal: no Safari, botão partilhar → "Adicionar ao ecrã principal". Depois abra a app a partir desse ícone e volte aqui.';
  else if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window))msg='Este telemóvel ou navegador não suporta notificações. No iPhone é preciso iOS 16.4 ou mais recente.';
  else if(!V)msg='Os lembretes estão quase prontos: falta só ligar o envio do lado do servidor. Assim que estiver, este botão ativa-os.';
- ap.openSheet(`<h3>Lembretes no telemóvel</h3><div class="mut">Receba um aviso:<br>• 2 dias antes e no dia em que uma conta vence (se a conta tiver o dia preenchido)<br>• no início de cada mês, com o resumo do mês<br>• quando o outro paga ou lança alguma coisa</div>
+ ap.openSheet(`<h3>Lembretes no telemóvel</h3><div class="mut">Receba um aviso:<br>• 2 dias antes e no dia em que uma conta vence (se a conta tiver o dia preenchido)<br>• no início de cada mês, com o resumo do mês<br>• quando o outro paga ou lança alguma coisa</div><div class="mut" style="margin-top:6px">Para os avisos de vencimento, preencha os dias em Ajustes → 📅 Dias de vencimento.</div>
  ${msg?`<p class="rnote" style="color:inherit;background:rgba(61,123,255,.1)">${msg}</p>`:`<div style="display:grid;gap:8px;margin-top:14px"><button class="b ${on?'o':'bl'}" id="pOn">${on?'Voltar a ligar neste telemóvel':'Ativar lembretes'}</button>${on?'<button class="b o" id="pOff">Desligar neste telemóvel</button>':''}</div>`}`);
  if(msg)return;
  $('pOn').onclick=async()=>{const b=$('pOn');b.disabled=true;b.textContent='A ativar…';try{const tok=await pushEnable(V);const ref=ap.db.collection('avisos').doc(ap.ME);const d=await ref.get();const tk=new Set((d.exists&&d.data().tokens)||[]);tk.add(tok);
@@ -230,6 +230,15 @@ function loadScript(src){return new Promise((res,rej)=>{if(document.querySelecto
 async function pushEnable(V){const p=await Notification.requestPermission();if(p!=='granted')throw new Error('negado');
  await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');const reg=await navigator.serviceWorker.ready;
  return await firebase.messaging().getToken({vapidKey:V,serviceWorkerRegistration:reg})}
+
+// ---------- dias de vencimento (todos de uma vez) ----------
+function diasSheet(){const ap=A();const m=ap.M[ap.cur];const D=ap.DIAS;const seen=new Set();const L=[];ap.M.forEach(mm=>mm.c.forEach(c=>{if(!seen.has(c[0])){seen.add(c[0]);L.push(c)}}));
+ const cats=ap.ORD.filter(c=>L.some(x=>x[1]===c));
+ ap.openSheet(`<h3>Dias de vencimento</h3><div class="mut">Escreva o dia do mês em que cada conta vence. Basta uma vez: repete-se todos os meses e serve para os avisos. Deixe vazio as que não têm dia certo.</div>
+ <div id="dvL" style="margin-top:10px">${cats.map(cat=>`<div class="grp" style="margin:12px 0 4px"><span>${esc(cat)}</span></div>${L.filter(c=>c[1]===cat).map(c=>`<label style="display:grid;grid-template-columns:1fr 74px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(c[2])}</span><input class="inp" style="margin:0;text-align:center" type="number" min="1" max="31" inputmode="numeric" data-dv="${esc(c[0])}" value="${D[c[0]]||''}" placeholder="dia"></label>`).join('')}`).join('')}</div>
+ <button class="b bl" id="dvS" style="width:100%;margin-top:14px">Guardar</button>`);
+ $('dvS').onclick=async()=>{const d={};document.querySelectorAll('[data-dv]').forEach(i=>{const v=parseInt(i.value);if(v>=1&&v<=31)d[i.dataset.dv]=v});
+  try{await ap.db.doc('config/dias').set({d});ap.close();ap.toast(Object.keys(d).length+' dias guardados 📅')}catch(e){ap.toast('Sem ligação. Tente de novo.')}}}
 
 // ---------- novidades ----------
 function whatsNew(force){const ap=A();if(!force&&LS.get('fg_ver','')===VER)return;LS.set('fg_ver',VER);
@@ -243,6 +252,7 @@ async function diagSheet(){const ap=A();let L=[];try{const q=await ap.db.collect
 window.__settingsMore=async box=>{const ap=A();const bk=window.__bioKey(ap.ME),hasBio=!!LS.get(bk,'');const can=await bioOK();const lbl=isIOS?'Face ID':'impressão digital';
  box.innerHTML=`${can||hasBio?`<button class="b o" id="aBio">${hasBio?'Desligar '+lbl:'Desbloquear com '+lbl}</button>`:''}
   <button class="b o" id="aPush">🔔 Lembretes no telemóvel</button>
+  <button class="b o" id="aDias">📅 Dias de vencimento</button>
   <button class="b o" id="aRep">📄 Relatório do mês</button>
   <button class="b o" id="aHist">↩️ Histórico e desfazer</button>
   <button class="b o" id="aCop">🛟 Cópias de segurança</button>
@@ -252,7 +262,7 @@ window.__settingsMore=async box=>{const ap=A();const bk=window.__bioKey(ap.ME),h
  const go=f=>()=>{ap.close();setTimeout(f,320)};
  if($('aBio'))$('aBio').onclick=async()=>{if(hasBio){localStorage.removeItem(bk);ap.close();ap.toast(lbl+' desligado');return}
   try{const id=await bioRegister();if(!(await window.__bioCheck(id)))throw 0;LS.set(bk,id);ap.close();ap.toast(lbl+' ligado neste telemóvel 🔒')}catch(e){ap.toast('Não foi possível ligar o '+lbl+'.')}};
- $('aPush').onclick=go(pushSheet);$('aRep').onclick=go(report);$('aHist').onclick=go(histSheet);$('aCop').onclick=go(copiesSheet);$('aImp').onclick=go(importSheet);$('aNew').onclick=go(()=>whatsNew(true));$('aDiag').onclick=go(diagSheet)};
+ $('aPush').onclick=go(pushSheet);$('aDias').onclick=go(diasSheet);$('aRep').onclick=go(report);$('aHist').onclick=go(histSheet);$('aCop').onclick=go(copiesSheet);$('aImp').onclick=go(importSheet);$('aNew').onclick=go(()=>whatsNew(true));$('aDiag').onclick=go(diagSheet)};
 
 // ---------- quando os dados chegam ----------
 let started=false;

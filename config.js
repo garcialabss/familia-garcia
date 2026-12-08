@@ -8,3 +8,5 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "268642610554",
   appId: "1:268642610554:web:83757f8bd115d188c6fac3"
 };
+// Chave pública das notificações (Firebase Cloud Messaging → Web Push). Não é secreta.
+window.FCM_VAPID='BLChU10Ua-HdV5mxoo6iom7kYYkHIsbI5l1EKCz-KRG0yONFpfa8VNb4m2DVW3uHethKgD2V7uLkcBkdm5a6CPo';
