@@ -426,7 +426,7 @@ all();
 db=window.__DB;ME=window.__UID;mode='db';
 $('sync').textContent='A sincronizar…';
 db.collection('pessoas').onSnapshot(q=>{q.docs.forEach(d=>NAMES[d.id]=d.data().nome||'alguém');contas()},()=>{});
-let first=true;db.collection('meses').onSnapshot(q=>{const n={};q.docs.forEach(d=>{const v=d.data();n[d.id]={i:{...(v.i||{})},x:(v.x||[]).map(o=>({...o}))}});
+let first=true;db.collection('meses').onSnapshot({includeMetadataChanges:true},q=>{const n={};q.docs.forEach(d=>{const v=d.data();n[d.id]={i:{...(v.i||{})},x:(v.x||[]).map(o=>({...o}))}});
  if(!first){for(const[k,s]of Object.entries(n)){const old=S[k]||{i:{},x:[]},m=M.find(q=>q.k===k);if(!m)continue;
   for(const[id,o]of Object.entries(s.i)){const p=old.i[id];if(o.ok&&!(p&&p.ok)&&o.by&&o.by!==ME){const c=m.c.find(c=>c[0]===id),e=m.e.find(e=>e[0]===id);toast(`${NAMES[o.by]||'Alguém'} marcou ${c?c[2]:e?e[1]:'uma conta'} (${MES[+k.slice(5)-1]}) ✓`);break}}
   s.x.forEach(o=>{if(o.by&&o.by!==ME&&!old.x.find(p=>p.id===o.id))toast(`${NAMES[o.by]||'Alguém'} lançou "${o.n}" · ${fmt(+o.v)}`)})}}
