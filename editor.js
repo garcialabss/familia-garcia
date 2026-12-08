@@ -109,9 +109,10 @@ function fImp(){sheet(`<h3>Carregar plano de um ficheiro</h3><div class="mut">Su
  $('shc').onclick=null;$('ix').onclick=close;
  $('if2').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d._tipo!=='familia-garcia-plano'||!d.months||!d.I||!d.L)throw 0;save(d,'Plano carregado')}catch(x){$('ierr2').textContent='Este não é o ficheiro do plano.'}}}
 
+window.openPlanEditor=()=>menu();
 // ---- arranque: espera a app abrir ----
 const wait=setInterval(()=>{const app=$('app');if(!app||app.hidden||!window.__D||!window.__DB)return;clearInterval(wait);db=window.__DB;
- const out=$('logout');if(out&&!$('ajustes')){const b=document.createElement('button');b.id='ajustes';b.textContent='Ajustes';b.setAttribute('aria-label','Ajustes do plano');b.style.cssText=out.style.cssText+';margin-right:6px';out.parentNode.insertBefore(b,out);b.onclick=menu;
+ const out=$('logout');if(out&&!$('ajustes')&&!window.__V2){const b=document.createElement('button');b.id='ajustes';b.textContent='Ajustes';b.setAttribute('aria-label','Ajustes do plano');b.style.cssText=out.style.cssText+';margin-right:6px';out.parentNode.insertBefore(b,out);b.onclick=menu;
   const w=document.createElement('div');w.style.cssText='display:flex;align-items:center';out.parentNode.insertBefore(w,b);w.appendChild(b);w.appendChild(out)}
  // quando o outro telemóvel muda o plano, recarrega
  let first=true;db.doc('config/plano').onSnapshot(d=>{if(first){first=false;em=d.exists?d.data().em:null;return}
