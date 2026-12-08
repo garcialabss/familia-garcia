@@ -181,7 +181,7 @@ function brasil(){fundo();const x=+$('xin').value,rq=+$('rq').value||0,th=$('th'
  const end=+$('ida').value,lab=MES[end%12]+' '+(2027+Math.floor(end/12));
  // anel e marcos
  const p=debtPaid(),cardsPaid=Math.min(K.debt,p.c||0),extra=FL.reduce((a,f)=>a+ +f.v,0);let ganhos=0;Object.values(S).forEach(s=>(s.x||[]).forEach(q=>{if(typ(q)==='e'&&q.ok)ganhos+=+q.v}));
- const pc=Math.min(100,(cardsPaid+extra+ganhos)/(K.debt+mt)*100);$('bPc').textContent=Math.round(pc)+'%';$('bRing').style.strokeDashoffset=339.3*(1-pc/100);
+ const pc=Math.min(100,(cardsPaid+extra+ganhos)/(K.debt+mt)*100);$('bPc').textContent=Math.round(pc)+'%';window.__drawLogo&&window.__drawLogo(pc);$('bRing').style.strokeDashoffset=339.3*(1-pc/100);
  const now=new Date(),nowIdx=(now.getFullYear()-2027)*12+now.getMonth(),left=Math.max(0,end-Math.max(nowIdx,-1));
  $('bIda').textContent=lab;$('bLeft').textContent=left>0?`faltam ${left} meses`:'é já!';
  const E=exitInfo();
