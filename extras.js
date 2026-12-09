@@ -122,8 +122,19 @@ async function snapshot(){const ap=A();const p=await ap.db.doc('config/plano').g
 async function makeCopy(id){const ap=A();const s=await snapshot();await ap.db.collection('copias').doc(id).set(s);return s}
 let autoDone=false;
 async function autoCopy(){if(autoDone)return;autoDone=true;const ap=A();const id=wk(new Date());try{const d=await ap.db.collection('copias').doc(id).get();if(!d.exists)await makeCopy(id)}catch(e){}}
+// cópias descarregadas saem cifradas com uma palavra-passe (AES-GCM + PBKDF2), para não ficarem legíveis se o ficheiro for parar a outras mãos
+const B64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),UB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function chave(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function cifrar(obj,pw){const salt=rnd(16),iv=rnd(12);const k=await chave(pw,salt);const d=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(obj)));return{_tipo:'familia-garcia-copia-cifrada',v:1,em:obj.em||Date.now(),salt:B64(salt),iv:B64(iv),data:B64(d)}}
+async function decifrar(c,pw){const k=await chave(pw,UB64(c.salt));const d=await crypto.subtle.decrypt({name:'AES-GCM',iv:UB64(c.iv)},k,UB64(c.data));return JSON.parse(new TextDecoder().decode(d))}
+function pedirPw(novo,cb){const ap=A();ap.openSheet(`<h3>${novo?'Proteger a cópia':'Abrir a cópia'}</h3><div class="mut">${novo?'Escolha uma palavra-passe para esta cópia (mínimo 8 caracteres). Sem ela ninguém consegue ler o ficheiro, nem vocês, por isso guardem-na bem.':'Escreva a palavra-passe usada quando a cópia foi descarregada.'}</div>
+ <label class="fld" for="pw1">Palavra-passe</label><input class="inp" id="pw1" type="password" autocomplete="new-password">${novo?'<label class="fld" for="pw2">Repetir</label><input class="inp" id="pw2" type="password" autocomplete="new-password">':''}<p id="pwE" style="color:var(--r);min-height:1em;margin:6px 0"></p>
+ <button class="b bl" id="pwOk" style="width:100%">${novo?'Cifrar e descarregar':'Abrir'}</button>`);
+ $('pwOk').onclick=async()=>{const a=$('pw1').value,b=novo?$('pw2').value:a;if(novo&&a.length<8){$('pwE').textContent='Use pelo menos 8 caracteres.';return}if(a!==b){$('pwE').textContent='As duas não são iguais.';return}$('pwOk').disabled=true;try{await cb(a)}catch(e){$('pwOk').disabled=false;$('pwE').textContent=novo?'Não consegui cifrar a cópia.':'Palavra-passe errada ou ficheiro danificado.'}}}
+function downloadSafe(obj,name){pedirPw(true,async pw=>{const c=await cifrar(obj,pw);download(c,name.replace(/\.json$/,'')+'-cifrada.json');A().close();A().toast('Cópia cifrada descarregada 🔒')})}
 function download(obj,name){const blob=new Blob([JSON.stringify(obj,null,1)],{type:'application/json'});const f=new File([blob],name,{type:'application/json'});
- if(navigator.canShare&&navigator.canShare({files:[f]})&&isIOS){navigator.share({files:[f],title:name}).catch(()=>{});return}
+ const link=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
+ if(navigator.canShare&&navigator.canShare({files:[f]})&&isIOS){navigator.share({files:[f],title:name}).catch(e=>{if(e&&e.name!=='AbortError')link()});return}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 async function restore(c){const ap=A();await makeCopy('antes-de-restaurar-'+Date.now());const w=[];
  const ks=new Set([...Object.keys(c.meses||{}),...Object.keys(ap.S)]);ks.forEach(k=>w.push(ap.db.doc('meses/'+k).set((c.meses||{})[k]||{i:{},x:[]})));
@@ -132,15 +143,17 @@ async function restore(c){const ap=A();await makeCopy('antes-de-restaurar-'+Date
 async function copiesSheet(){const ap=A();ap.openSheet('<h3>Cópias de segurança</h3><div class="mut">A carregar…</div>');
  let L=[];try{const q=await ap.db.collection('copias').orderBy('em','desc').limit(12).get();L=q.docs.map(d=>({id:d.id,...d.data()}))}catch(e){}
  ap.openSheet(`<h3>Cópias de segurança</h3><div class="mut">Todas as semanas a app guarda sozinha uma cópia de tudo: pagamentos, lançamentos, Brasil e plano.</div>
- <div style="display:grid;gap:8px;margin:14px 0"><button class="b bl" id="cNow">Fazer uma cópia agora</button><button class="b o" id="cDl">Descarregar cópia para o telemóvel</button><label class="b o" style="display:flex;align-items:center;justify-content:center;cursor:pointer">Restaurar de um ficheiro<input type="file" id="cUp" accept=".json,application/json" hidden></label></div>
+ <div style="display:grid;gap:8px;margin:14px 0"><button class="b bl" id="cNow">Fazer uma cópia agora</button><button class="b o" id="cDl">Descarregar cópia cifrada 🔒</button><label class="b o" style="display:flex;align-items:center;justify-content:center;cursor:pointer">Restaurar de um ficheiro<input type="file" id="cUp" accept=".json,application/json" hidden></label></div>
  <div class="hl" id="cl">${L.length?L.map(c=>`<div><div><b>${new Date(c.em).toLocaleDateString('pt-PT',{day:'numeric',month:'long',year:'numeric'})}</b><small>${new Date(c.em).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})} · ${esc(ap.NAMES[c.por]||c.nome||'')}${c.id.startsWith('antes')?' · antes de restaurar':''}</small></div><div class="bk"><button class="b o" data-d="${esc(c.id)}">⬇︎</button><button class="b o" data-r="${esc(c.id)}">Restaurar</button></div></div>`).join(''):'<div class="mut" style="padding:12px 0">A primeira cópia é feita hoje.</div>'}</div>`);
  $('cNow').onclick=async()=>{try{await makeCopy(new Date().toISOString().slice(0,16).replace(/[:T]/g,'-'));ap.toast('Cópia feita ✓');copiesSheet()}catch(e){ap.toast('Sem ligação. Tente de novo.')}};
- $('cDl').onclick=async()=>{try{download(await snapshot(),'familia-garcia-copia-'+new Date().toISOString().slice(0,10)+'.json')}catch(e){ap.toast('Não consegui criar a cópia.')}};
+ $('cDl').onclick=async()=>{try{downloadSafe(await snapshot(),'familia-garcia-copia-'+new Date().toISOString().slice(0,10)+'.json')}catch(e){ap.toast('Não consegui criar a cópia.')}};
  const ask=(c)=>{ap.openSheet(`<h3>Restaurar esta cópia?</h3><div class="mut">Tudo volta a ficar como estava a ${new Date(c.em).toLocaleString('pt-PT',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}, nos dois telemóveis.<br><br>Antes de restaurar, a app guarda uma cópia do estado atual, por isso pode voltar atrás.</div><div class="row2"><button class="b o" id="rx">Cancelar</button><button class="b" id="ry" style="background:var(--r);color:#fff">Restaurar</button></div>`);
   $('rx').onclick=ap.close;$('ry').onclick=async()=>{$('ry').disabled=true;try{await restore(c);ap.close();ap.toast('Cópia restaurada ✓')}catch(e){ap.toast('Não consegui restaurar. Tente de novo.');$('ry').disabled=false}}};
- $('cUp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const c=JSON.parse(await f.text());if(c._tipo!=='familia-garcia-copia')throw 0;ask(c)}catch(x){ap.toast('Este ficheiro não é uma cópia da app.')}};
+ $('cUp').onchange=async e=>{const f=e.target.files[0];if(!f)return;let c;try{c=JSON.parse(await f.text())}catch(x){ap.toast('Este ficheiro não é uma cópia da app.');return}
+  if(c._tipo==='familia-garcia-copia-cifrada'){pedirPw(false,async pw=>{const d=await decifrar(c,pw);if(d._tipo!=='familia-garcia-copia')throw 0;ask(d)});return}
+  if(c._tipo==='familia-garcia-copia')ask(c);else ap.toast('Este ficheiro não é uma cópia da app.')};
  $('cl').onclick=async e=>{const d=e.target.closest('[data-d]'),r=e.target.closest('[data-r]');const id=(d||r)&&(d||r).dataset[d?'d':'r'];if(!id)return;
-  const doc=await ap.db.collection('copias').doc(id).get();if(!doc.exists)return;const c=doc.data();if(d)download(c,'familia-garcia-copia-'+id+'.json');else ask(c)}}
+  const doc=await ap.db.collection('copias').doc(id).get();if(!doc.exists)return;const c=doc.data();if(d)downloadSafe(c,'familia-garcia-copia-'+id+'.json');else ask(c)}}
 
 // ---------- relatório do mês ----------
 function report(){const ap=A(),m=ap.M[ap.cur],s=ap.st(m.k),c=ap.calc(m),fmt=ap.fmt;const i=ap.cur,pm=i>0?ap.M[i-1]:null,pc=pm?ap.calc(pm):null;
@@ -240,6 +253,13 @@ function diasSheet(){const ap=A();const m=ap.M[ap.cur];const D=ap.DIAS;const see
  $('dvS').onclick=async()=>{const d={};document.querySelectorAll('[data-dv]').forEach(i=>{const v=parseInt(i.value);if(v>=1&&v<=31)d[i.dataset.dv]=v});
   try{await ap.db.doc('config/dias').set({d});ap.close();ap.toast(Object.keys(d).length+' dias guardados 📅')}catch(e){ap.toast('Sem ligação. Tente de novo.')}}}
 
+// ---------- mudar a palavra-passe ----------
+function pwSheet(){const ap=A();const u=firebase.auth().currentUser;const em=u&&u.email||'';const mask=em.replace(/^(.{2}).*(@.*)$/,'$1•••$2');
+ ap.openSheet(`<h3>Mudar a palavra-passe</h3><div class="mut">Por segurança, a mudança faz-se por email: enviamos um link para <b>${esc(mask)}</b>. Abra-o e escolha a nova palavra-passe.</div>
+ <div class="rnote" style="color:inherit;background:rgba(61,123,255,.1);margin-top:12px">Uma boa palavra-passe tem <b>12 ou mais caracteres</b>, mistura palavras, números e símbolos, e <b>não é usada em mais nenhum site</b>. Ex.: três palavras soltas + um número + um símbolo.</div>
+ <button class="b bl" id="pwSend" style="width:100%;margin-top:12px">Enviar link para o email</button>`);
+ $('pwSend').onclick=async()=>{$('pwSend').disabled=true;try{await firebase.auth().sendPasswordResetEmail(em);ap.close();ap.toast('Link enviado. Veja o email ✉️')}catch(e){$('pwSend').disabled=false;ap.toast('Não consegui enviar. Tente de novo.')}}}
+
 // ---------- novidades ----------
 function whatsNew(force){const ap=A();if(!force&&LS.get('fg_ver','')===VER)return;LS.set('fg_ver',VER);
  ap.openSheet(`<h3>O que há de novo ✨</h3><div class="mut">Versão ${VER}</div><div class="nv">${NOVIDADES.map(n=>`<div><i>${n[0]}</i><div><b>${esc(n[1])}</b><span>${esc(n[2])}</span></div></div>`).join('')}</div><button class="b bl" id="nvOk" style="width:100%">Fixe!</button>`);$('nvOk').onclick=ap.close}
@@ -258,11 +278,12 @@ window.__settingsMore=async box=>{const ap=A();const bk=window.__bioKey(ap.ME),h
   <button class="b o" id="aCop">🛟 Cópias de segurança</button>
   <button class="b o" id="aImp">🏦 Importar extrato do banco</button>
   <button class="b o" id="aNew">✨ O que há de novo</button>
+  <button class="b o" id="aPw">🔑 Mudar a palavra-passe</button>
   <button class="b o" id="aDiag" style="opacity:.7">Diagnóstico</button>`;
  const go=f=>()=>{ap.close();setTimeout(f,320)};
  if($('aBio'))$('aBio').onclick=async()=>{if(hasBio){localStorage.removeItem(bk);ap.close();ap.toast(lbl+' desligado');return}
   try{const id=await bioRegister();if(!(await window.__bioCheck(id)))throw 0;LS.set(bk,id);ap.close();ap.toast(lbl+' ligado neste telemóvel 🔒')}catch(e){ap.toast('Não foi possível ligar o '+lbl+'.')}};
- $('aPush').onclick=go(pushSheet);$('aDias').onclick=go(diasSheet);$('aRep').onclick=go(report);$('aHist').onclick=go(histSheet);$('aCop').onclick=go(copiesSheet);$('aImp').onclick=go(importSheet);$('aNew').onclick=go(()=>whatsNew(true));$('aDiag').onclick=go(diagSheet)};
+ $('aPush').onclick=go(pushSheet);$('aDias').onclick=go(diasSheet);$('aRep').onclick=go(report);$('aHist').onclick=go(histSheet);$('aCop').onclick=go(copiesSheet);$('aImp').onclick=go(importSheet);$('aNew').onclick=go(()=>whatsNew(true));$('aDiag').onclick=go(diagSheet);$('aPw').onclick=go(pwSheet)};
 
 // ---------- quando os dados chegam ----------
 let started=false;
