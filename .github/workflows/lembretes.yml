@@ -1,33 +1,21 @@
-name: Lembretes
+name: Lembretes (reserva manual)
+# Os lembretes correm agora no Firebase (functions/index.js).
+# Esta tarefa fica só como reserva: corre apenas se for lançada à mão.
 on:
-  schedule:
-    - cron: '*/15 * * * *'
-    - cron: '17 3 * * 1'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency: lembretes
 jobs:
   enviar:
-    if: github.event.schedule != '17 3 * * 1'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - run: npm i --no-save firebase-admin@12
       - run: node scripts/lembretes.mjs
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
-  manter-ativo:
-    # o GitHub desliga tarefas agendadas após 60 dias sem alterações; isto evita que os lembretes parem
-    if: github.event.schedule == '17 3 * * 1'
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-    steps:
-      - run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/lembretes.yml/enable"
-        env:
-          GH_TOKEN: ${{ github.token }}
