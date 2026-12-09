@@ -36,7 +36,8 @@ for (const k of [pm, mk]) {
 // 2) lembretes do dia (uma vez por dia, a partir das 9h)
 let diario = est.diario || '';
 if (hour >= 9 && diario !== today) {
-  diario = today; const m = plano.months.find(q => q.k === mk);
+  // meses antes do início do plano (ex.: dez 2026) usam as contas do primeiro mês do plano
+  diario = today; const m = plano.months.find(q => q.k === mk) || (mk < plano.months[0].k ? plano.months[0] : null);
   if (m) { const s = (await db.doc('meses/' + mk).get()).data() || { i: {}, x: [] }; const val = c => { const o = (s.i || {})[c[0]]; return o && o.v != null && o.v !== '' ? +o.v : c[4] };
     const open = m.c.filter(c => !((s.i || {})[c[0]] || {}).ok);
     const ult = new Date(+P.year, +P.month, 0).getDate();
