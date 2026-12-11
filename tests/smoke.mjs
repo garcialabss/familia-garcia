@@ -6,9 +6,13 @@ const BASE = process.env.BASE || 'http://localhost:8080/';
 const MOCK = readFileSync(new URL('./mock.js', import.meta.url), 'utf8');
 const errs = [], ok = [];
 const step = async (n, f) => { try { await f(); ok.push(n); console.log('✓', n) } catch (e) { errs.push(n + ': ' + e.message); console.log('✗', n, e.message) } };
-const b = await chromium.launch();
+const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const pg = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
 pg.on('pageerror', e => errs.push('erro na página: ' + e.message));
+// a CSP é verificada: qualquer bloqueio conta como erro
+pg.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) errs.push('CSP: ' + m.text()) });
+// o Firebase é simulado, por isso tiram-se os hashes SRI só no teste
+await pg.route('**/index.html', async r => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()).replace(/ integrity="[^"]*"/g, '') }) });
 await pg.route('https://www.gstatic.com/**', r => r.fulfill({ body: r.request().url().includes('app-compat') ? MOCK : '', contentType: 'application/javascript' }));
 await pg.route('**/config.js', r => r.fulfill({ body: 'window.FIREBASE_CONFIG={apiKey:"teste"}', contentType: 'application/javascript' }));
 await pg.route(/fonts\.|frankfurter/, r => r.fulfill({ body: r.request().url().includes('frankfurter') ? '{"rates":{"BRL":6}}' : '', contentType: 'text/plain' }));
