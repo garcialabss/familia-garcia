@@ -194,7 +194,7 @@ function brasil(){fundo();const x=+$('xin').value,rq=+$('rq').value||0,th=$('th'
  // saída da empresa
  $('eTxt').textContent=`Saída em ${E.lab} (${E.yrs} anos completos de casa). Estimativa líquida a receber:`;$('eVal').textContent=fmt(E.tot);$('eLoss').textContent=(E.ov?'':`Proporcionais ~${fmt(E.prop)}`+(E.comp?` + compensação ~${fmt(E.comp)}`:''))+(E.nos&&E.mb?` · Sem ordenado durante ${E.mb} meses: perdem ~${fmt(E.mb*K.sal)}`:'');
  // quanto falta por mês
- const vm=+$('vm').value||0,vc=+$('vc').value||0,cb=carBal(end+1),net=vc>0?vc-cb:0,goal=Math.max(0,mt-vm-net);let need=0;
+ const vm=+$('vm').value||0,vc=+$('vc').value||0,cb=carBal(end+1),net=vc-cb,goal=Math.max(0,mt-vm-net);let need=0;
  while(need<5000){const q=simTo(x+need,end,rq,th,atr);if(q.debt<1&&q.sav>=goal)break;need+=5}
  LS.set('cf_p28',JSON.stringify({ida:$('ida').value,vm:$('vm').value,vc:$('vc').value}));
  $('nida').textContent=lab;const nv=need>=5000?'demasiado':fmt(need);$('nval').textContent=nv;$('nval2').textContent=nv;
