@@ -1,6 +1,6 @@
 rules_version = '2';
-// REGRAS NOVAS DO ROADMAP #7 — AINDA NÃO PUBLICADAS. Iguais a firestore.rules + as coleções do modelo novo.
-// Só se copiam para a consola do Firebase (e para firestore.rules) depois de o dono autorizar.
+// Regras do roadmap #7: publicadas na consola a 11/12/2026 e copiadas para firestore.rules (que é a fonte a manter).
+// Este ficheiro fica só como registo; os testes correm sobre os dois.
 service cloud.firestore {
   match /databases/{database}/documents {
     // Só as duas contas da família têm acesso. (Fonte: consola do Firebase; manter igual.)

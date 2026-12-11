@@ -6,12 +6,64 @@ service cloud.firestore {
       return request.auth != null
         && request.auth.uid in ['yPq2QS6pAIhdwlz47oqUkCdF6r83', 'i9eynLgfRlekBVGxcsF1w9fdBLU2'];
     }
+    // ---- modelo de dados novo (roadmap #7) ----
+    // Cada gravação leva a hora do servidor e quem gravou.
+    function d() { return request.resource.data; }
+    function carimbado() {
+      return d().updatedAt == request.time && d().updatedBy == request.auth.uid;
+    }
+    function opcional(campo, tipo) {
+      return !(campo in d()) || d()[campo] == null
+        || (tipo == 'string' && d()[campo] is string && d()[campo].size() <= 2000)
+        || (tipo == 'number' && d()[campo] is number)
+        || (tipo == 'int' && d()[campo] is int)
+        || (tipo == 'map' && d()[campo] is map)
+        || (tipo == 'list' && d()[campo] is list)
+        || (tipo == 'bool' && d()[campo] is bool)
+        || (tipo == 'timestamp' && d()[campo] is timestamp);
+    }
+    function appValida() {
+      return carimbado()
+        && d().keys().hasOnly(['schemaVersion', 'lerNovo', 'migradoEm', 'updatedAt', 'updatedBy'])
+        && d().schemaVersion is int && d().lerNovo is bool && opcional('migradoEm', 'timestamp');
+    }
+    function planoGeralValido() {
+      return carimbado()
+        && d().keys().hasOnly(['_tipo', 'I', 'L', 'GRP', 'who', 'K', '_tipoJ', 'IJ', 'LJ', 'GRPJ', 'whoJ', 'KJ',
+                               'meses', 'dividas', 'fases', 'outrosJ', 'updatedAt', 'updatedBy'])
+        && d().meses is list && d().meses.size() <= 240
+        && opcional('dividas', 'list') && opcional('fases', 'list')
+        && opcional('I', 'list') && opcional('L', 'list') && opcional('GRP', 'map') && opcional('who', 'list') && opcional('K', 'map')
+        && opcional('outrosJ', 'string');
+    }
+    function mesValido(mes) {
+      return carimbado()
+        && d().keys().hasOnly(['k', 'n', 'note', 'o', 'e', 'c', 'i', 'x', 'outrosJ', 'updatedAt', 'updatedBy'])
+        && d().k == mes
+        && opcional('n', 'string') && opcional('note', 'string') && opcional('o', 'int')
+        && opcional('e', 'map') && opcional('c', 'map') && opcional('i', 'map') && opcional('x', 'map')
+        && opcional('outrosJ', 'string')
+        && (!('i' in d()) || d().i.size() <= 500) && (!('x' in d()) || d().x.size() <= 1000);
+    }
+    function dividaValida() {
+      return carimbado()
+        && d().keys().hasOnly(['nome', 'saldo', 'prestacao', 'nota', 'o', 'n', 'restoJ', 'updatedAt', 'updatedBy'])
+        && opcional('nome', 'string') && opcional('saldo', 'number') && opcional('prestacao', 'number')
+        && opcional('nota', 'string') && opcional('o', 'int') && opcional('n', 'int') && opcional('restoJ', 'string');
+    }
+    function metaValida() {
+      return carimbado()
+        && d().keys().hasOnly(['fase', 'faseO', 'o', 'nome', 'ganho', 'feito', 'n', 'restoJ', 'updatedAt', 'updatedBy'])
+        && opcional('fase', 'string') && opcional('faseO', 'int') && opcional('o', 'int')
+        && opcional('nome', 'string') && opcional('ganho', 'string') && opcional('feito', 'bool')
+        && opcional('n', 'int') && opcional('restoJ', 'string');
+    }
     // Nada pode ser apagado a partir da app: não há "allow delete" em lado nenhum.
     // Qualquer coleção que não esteja listada aqui fica fechada.
 
     match /config/{id} {
       allow read: if familia();
-      allow create, update: if familia() && id in ['plano', 'plano_anterior', 'dias'];
+      allow create, update: if familia() && (id in ['plano', 'plano_anterior', 'dias'] || (id == 'app' && appValida()));
     }
     match /meses/{mes} {
       allow read: if familia();
@@ -23,7 +75,21 @@ service cloud.firestore {
     }
     match /plano/{id} {
       allow read: if familia();
-      allow create, update: if familia() && id == 'acoes';
+      allow create, update: if familia() && (id == 'acoes' || (id == 'geral' && planoGeralValido()));
+      // Meses do plano no modelo novo: plano/geral/meses/{AAAA-MM}
+      match /meses/{mes} {
+        allow read: if familia();
+        allow create, update: if familia() && id == 'geral' && mes.matches('^20[0-9]{2}-[0-9]{2}$') && mesValido(mes);
+      }
+    }
+    // Dívidas e metas do modelo novo: um documento por dívida/meta.
+    match /dividas/{id} {
+      allow read: if familia();
+      allow create, update: if familia() && id.size() <= 60 && dividaValida();
+    }
+    match /metas/{id} {
+      allow read: if familia();
+      allow create, update: if familia() && id.size() <= 60 && metaValida();
     }
     match /pessoas/{uid} {
       allow read: if familia();
