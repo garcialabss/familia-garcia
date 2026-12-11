@@ -102,6 +102,8 @@ function describe(doc,b,a){const ap=A(),fmt=ap.fmt,out=[];b=b||{};
  return 'alterou '+doc}
 window.__logChange=(doc,before,after)=>{const ap=A();if(!ap)return;const a=JSON.parse(JSON.stringify(after));if(JSON.stringify(before||null)===JSON.stringify(a))return;
  const ts=Date.now();ap.db.collection('historico').doc(ts+'-'+ap.ME.slice(0,6)).set({ts,by:ap.ME,doc,desc:describe(doc,before,a),antes:JSON.stringify(before||null),depois:JSON.stringify(a)}).catch(()=>{})};
+// modelo novo (roadmap #7): desfazer e restaurar também atualizam a cópia em paralelo (falhas ignoradas)
+function espelhoDesfazer(doc,now,b){const R=window.__REPO;if(!R)return;try{if(doc.startsWith('meses/'))R.espelharMesCompleto(doc.slice(6),b);else if(doc==='plano/acoes')R.espelharAcoes(now&&now.d,b.d)}catch(e){}}
 async function histSheet(){const ap=A();ap.openSheet('<h3>Histórico</h3><div class="mut">A carregar…</div>');
  let q;try{q=await ap.db.collection('historico').orderBy('ts','desc').limit(40).get()}catch(e){ap.openSheet('<h3>Histórico</h3><div class="mut">Sem ligação. Tente de novo.</div>');return}
  const L=q.docs.map(d=>({id:d.id,...d.data()}));const seen=new Set();
@@ -111,7 +113,7 @@ async function histSheet(){const ap=A();ap.openSheet('<h3>Histórico</h3><div cl
  $('hl').onclick=async e=>{const b=e.target.closest('[data-u]');if(!b)return;const h=L.find(x=>x.id===b.dataset.u);if(!h)return;
   ap.openSheet(`<h3>Desfazer?</h3><div class="mut">${esc(ap.NAMES[h.by]||'Alguém')} ${esc(h.desc)}.<br><br>Volta a ficar como estava antes desta alteração.</div><div class="row2"><button class="b o" id="ux">Cancelar</button><button class="b bl" id="uy">Desfazer</button></div>`);
   $('ux').onclick=ap.close;$('uy').onclick=async()=>{try{const before=JSON.parse(h.antes);const empty=h.doc.startsWith('meses/')?{i:{},x:[]}:h.doc==='brasil/fundo'?{l:[]}:{d:{}};
-   const now=JSON.parse(h.depois);await ap.db.doc(h.doc).set(before||empty);
+   const now=JSON.parse(h.depois);await ap.db.doc(h.doc).set(before||empty);espelhoDesfazer(h.doc,now,before||empty);
    const ts=Date.now();await ap.db.collection('historico').doc(ts+'-'+ap.ME.slice(0,6)).set({ts,by:ap.ME,doc:h.doc,desc:'desfez: '+h.desc,antes:JSON.stringify(now),depois:JSON.stringify(before||empty)});
    await ap.db.collection('historico').doc(h.id).set({desfeita:true},{merge:true});ap.close();ap.toast('Desfeito ↩️');ap.buzz(15)}catch(x){ap.toast('Não consegui desfazer. Tente de novo.')}}}}
 
@@ -138,7 +140,8 @@ function download(obj,name){const blob=new Blob([JSON.stringify(obj,null,1)],{ty
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 async function restore(c){const ap=A();await makeCopy('antes-de-restaurar-'+Date.now());const w=[];
  const ks=new Set([...Object.keys(c.meses||{}),...Object.keys(ap.S)]);ks.forEach(k=>w.push(ap.db.doc('meses/'+k).set((c.meses||{})[k]||{i:{},x:[]})));
- w.push(ap.db.doc('brasil/fundo').set({l:c.fundo||[]}),ap.db.doc('plano/acoes').set({d:c.acoes||{}}),ap.db.doc('config/dias').set({d:c.dias||{}}));await Promise.all(w);
+ w.push(ap.db.doc('brasil/fundo').set({l:c.fundo||[]}),ap.db.doc('plano/acoes').set({d:c.acoes||{}}),ap.db.doc('config/dias').set({d:c.dias||{}}));const A0=JSON.parse(JSON.stringify(ap.A||{}));await Promise.all(w);
+ {const R=window.__REPO;if(R)try{ks.forEach(k=>R.espelharMesCompleto(k,(c.meses||{})[k]||{i:{},x:[]}));R.espelharAcoes(A0,c.acoes||{})}catch(e){}}
  const ts=Date.now();ap.db.collection('historico').doc(ts+'-'+ap.ME.slice(0,6)).set({ts,by:ap.ME,doc:'copias',desc:'restaurou a cópia de '+new Date(c.em).toLocaleDateString('pt-PT'),antes:'null',depois:'null',desfeita:true}).catch(()=>{})}
 async function copiesSheet(){const ap=A();ap.openSheet('<h3>Cópias de segurança</h3><div class="mut">A carregar…</div>');
  let L=[];try{const q=await ap.db.collection('copias').orderBy('em','desc').limit(12).get();L=q.docs.map(d=>({id:d.id,...d.data()}))}catch(e){}

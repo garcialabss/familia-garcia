@@ -40,6 +40,8 @@ function removeItem(D,id,from){let last=null;
 async function save(D,msg){if(busy)return;busy=true;
  try{const old=await db.doc('config/plano').get();if(old.exists)await db.doc('config/plano_anterior').set(old.data());
   em=Date.now();await db.doc('config/plano').set({json:JSON.stringify(D),em,por:window.__UID||null,msg});
+  // modelo novo (roadmap #7): grava em paralelo só o que mudou; espera no máximo 3 s e nunca falha a gravação
+  if(window.__REPO)await Promise.race([window.__REPO.espelharPlano(window.__D,D),new Promise(r=>setTimeout(r,3000))]);
   close();toast(msg+' ✓');setTimeout(()=>location.reload(),900)}
  catch(e){toast('Não consegui guardar: '+(e.code||e.message));busy=false}}
 

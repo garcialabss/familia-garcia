@@ -61,7 +61,9 @@ auth.onAuthStateChanged(async u=>{
  try{
   let ps=await db.doc('config/plano').get();
   if(!ps.exists){show('g-imp');await new Promise(res=>{g('ifile').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;g('ierr').textContent='';try{const d=JSON.parse(await f.text());if(d._tipo!=='familia-garcia-plano'||!d.months||!d.I||!d.L)throw new Error('ficheiro');await db.doc('config/plano').set({json:JSON.stringify(d),em:Date.now()});res()}catch(x){g('ierr').textContent=x.message==='ficheiro'?'Este não é o ficheiro do plano.':'Não consegui guardar: '+(x.code||x.message)}}});ps=await db.doc('config/plano').get();show('g-load')}
-  const D=JSON.parse(ps.data().json);
+  let D=JSON.parse(ps.data().json);
+  // modelo de dados novo (roadmap #7): só se lê de lá com config/app.lerNovo=true; se falhar, fica o antigo
+  const R=window.__REPO;if(R){try{await R.iniciar(db,u.uid);if(R.lerNovo())D=await R.lerPlano()}catch(x){console.warn('modelo novo: a ler o antigo',x&&x.message)}}
   const me=await db.doc('pessoas/'+u.uid).get();let myName=me.exists?me.data().nome:'';
   if(!me.exists){show('g-name');g('nwho').innerHTML=(D.who||[]).map(w=>`<button type="button">${esc(w)}</button>`).join('');
    g('nwho').onclick=e=>{const b=e.target.closest('button');if(!b)return;g('nwho').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));g('nme').value=b.textContent};
@@ -96,8 +98,9 @@ function calc(m){const s=st(m.k);let E=0,ER=0,C=0,CP=0,EP=0,dC=0,n=0,np=0;
  s.x.forEach(x=>{const v=cent(x.v);if(typ(x)==='e'){E+=v;ER+=x.ok?v:0}else{C+=v;CP+=x.ok?v:0;if(!ALLOC(x.c))dC+=v;if(!x.ok){n++;np+=v}}});
  return{E:eur(E),ER:eur(ER),C:eur(C),CP:eur(CP),n,np:eur(np),d:eur((E-EP)-dC)}}
 const SNAP={};const logC=(doc,now)=>{try{window.__logChange&&window.__logChange(doc,SNAP[doc],now)}catch(e){}};
-function save(k){const now=JSON.parse(JSON.stringify(st(k)));logC('meses/'+k,now);db.doc('meses/'+k).set(now).catch(()=>toast('Não consegui guardar. Tente de novo.'))}
-function saveA(){logC('plano/acoes',{d:A});db.doc('plano/acoes').set({d:A}).catch(()=>{})}
+const REPO=window.__REPO;// grava também no modelo novo, campo a campo; se falhar, não se nota nada
+function save(k){const now=JSON.parse(JSON.stringify(st(k))),antes=SNAP['meses/'+k];logC('meses/'+k,now);db.doc('meses/'+k).set(now).catch(()=>toast('Não consegui guardar. Tente de novo.'));if(REPO)REPO.espelharMes(k,antes,now)}
+function saveA(){const antes=SNAP['plano/acoes'];logC('plano/acoes',{d:A});db.doc('plano/acoes').set({d:A}).catch(()=>{});if(REPO)REPO.espelharAcoes(antes&&antes.d,A)}
 function saveF(){logC('brasil/fundo',{l:FL});db.doc('brasil/fundo').set({l:FL}).catch(()=>{})}
 const mlabel=m=>MESL[+m.k.slice(5)-1]+' '+m.k.slice(0,4);
 const ini=s=>esc((s||'?').trim()[0].toUpperCase());
@@ -300,7 +303,9 @@ document.querySelectorAll('.sk').forEach(e=>e.classList.add('sk'));
 all();
 db.collection('pessoas').onSnapshot(q=>{q.docs.forEach(d=>NAMES[d.id]=d.data().nome||'alguém');if(ready){inicio();contas()}},()=>{});
 let first=true;
-db.collection('meses').onSnapshot({includeMetadataChanges:true},q=>{const n={};q.docs.forEach(d=>{const v=d.data();SNAP['meses/'+d.id]=JSON.parse(JSON.stringify(v));n[d.id]={i:{...(v.i||{})},x:(v.x||[]).map(o=>({...o}))}});
+const NOVO=!!(REPO&&REPO.usandoNovo);// com config/app.lerNovo=true os meses e as ações vêm do modelo novo, com o mesmo formato
+const ouvirMeses=(cb,er)=>NOVO?REPO.ouvirMeses(cb,er):db.collection('meses').onSnapshot({includeMetadataChanges:true},cb,er);
+ouvirMeses(q=>{const n={};q.docs.forEach(d=>{const v=d.data();SNAP['meses/'+d.id]=JSON.parse(JSON.stringify(v));n[d.id]={i:{...(v.i||{})},x:(v.x||[]).map(o=>({...o}))}});
  if(!first){for(const[k,s]of Object.entries(n)){const old=S[k]||{i:{},x:[]},m=M.find(q=>q.k===k);if(!m)continue;
   for(const[id,o]of Object.entries(s.i)){const p=old.i[id];if(o.ok&&!(p&&p.ok)&&o.by&&o.by!==ME){const c=m.c.find(c=>c[0]===id),e=m.e.find(e=>e[0]===id);toast(`${NAMES[o.by]||'Alguém'} ${e?'recebeu':'pagou'} ${c?c[2]:e?e[1]:'uma conta'} ✓`);buzz(20);break}}
   s.x.forEach(o=>{if(o.by&&o.by!==ME&&!old.x.find(p=>p.id===o.id))toast(`${NAMES[o.by]||'Alguém'} lançou "${o.n}" · ${fmt(+o.v)}`)})}}
@@ -309,6 +314,6 @@ db.collection('meses').onSnapshot({includeMetadataChanges:true},q=>{const n={};q
  ()=>{$('sync').innerHTML='<span class="live off"></span>Sem permissão';});
 db.doc('brasil/fundo').onSnapshot(d=>{SNAP['brasil/fundo']=d.exists?JSON.parse(JSON.stringify(d.data())):null;FL=d.exists?(d.data().l||[]).map(o=>({...o})):[];brasil()},()=>{});
 db.doc('config/dias').onSnapshot(d=>{DIAS=d.exists?{...(d.data().d||{})}:{};if(ready){inicio();contas()}},()=>{});
-db.doc('plano/acoes').onSnapshot(d=>{SNAP['plano/acoes']=d.exists?JSON.parse(JSON.stringify(d.data())):null;A=d.exists?{...(d.data().d||{})}:{};plano()},()=>{});
+(NOVO?(cb,er)=>REPO.ouvirAcoes(cb,er):(cb,er)=>db.doc('plano/acoes').onSnapshot(cb,er))(d=>{SNAP['plano/acoes']=d.exists?JSON.parse(JSON.stringify(d.data())):null;A=d.exists?{...(d.data().d||{})}:{};plano()},()=>{});
 }
 })();
