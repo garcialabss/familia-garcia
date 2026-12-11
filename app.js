@@ -8,9 +8,12 @@ const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}cat
 window.__V2=true;
 
 // ---------- números ----------
+// dinheiro em cêntimos inteiros (ver dinheiro.js): cent = € → cêntimos, eur = cêntimos → €
+const {cent,eur,somaC,juroC,eur2}=window.__DIN;
 const grp=s=>s.replace(/\B(?=(\d{3})+(?!\d))/g,' ');
-function fmt(v){v=Math.round((+v||0)*100)/100;const n=v<0;v=Math.abs(v);const [i,d]=v.toFixed(2).split('.');return (n?'-':'')+grp(i)+','+d+' €'}
-function fmtBig(v){v=Math.round((+v||0)*100)/100;const n=v<0;v=Math.abs(v);const [i,d]=v.toFixed(2).split('.');return (n?'-':'')+grp(i)+'<small>,'+d+' €</small>'}
+const partes=v=>{const c=cent(v),a=Math.abs(c);return[c<0&&a?'-':'',grp(String(Math.floor(a/100))),String(a%100).padStart(2,'0')]};
+function fmt(v){const [n,i,d]=partes(v);return n+i+','+d+' €'}
+function fmtBig(v){const [n,i,d]=partes(v);return n+i+'<small>,'+d+' €</small>'}
 const fmt0=v=>grp(String(Math.round(+v||0)))+' €';
 function anim(el,to,f=fmt,html=false){if(!el)return;const from=el._v??0;el._v=to;const put=x=>html?el.innerHTML=f(x):el.textContent=f(x);if(RM||Math.abs(to-from)<0.01){put(to);return}const t0=performance.now(),d=650;cancelAnimationFrame(el._r);const st=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);put(from+(to-from)*e);if(k<1)el._r=requestAnimationFrame(st)};el._r=requestAnimationFrame(st)}
 let tT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),3000)}
@@ -86,11 +89,12 @@ const val=(p,x)=>hasV(x)?+x.v:p;
 const ALLOC=c=>c==='Cartões'||c==='Poupança';
 const typ=x=>x.t==='e'||x.t==='c'?x.t:(x.c==='Entradas'?'e':'c'); // lançamentos antigos guardavam a hora em "t"
 const when=x=>x.ts||(typeof x.t==='number'?x.t:0);
+// totais do mês: somas em cêntimos inteiros, devolvidos em € (mesmo formato de sempre)
 function calc(m){const s=st(m.k);let E=0,ER=0,C=0,CP=0,EP=0,dC=0,n=0,np=0;
- m.e.forEach(e=>{EP+=e[3];E+=val(e[3],s.i[e[0]]);ER+=paid(e[3],s.i[e[0]])});
- m.c.forEach(c=>{const x=s.i[c[0]];C+=val(c[4],x);CP+=paid(c[4],x);if(!ALLOC(c[1]))dC+=val(c[4],x)-c[4];if(!(x&&x.ok)){n++;np+=Math.max(0,val(c[4],x)-paid(c[4],x))}});
- s.x.forEach(x=>{if(typ(x)==='e'){E+=+x.v;ER+=x.ok?+x.v:0}else{C+=+x.v;CP+=x.ok?+x.v:0;if(!ALLOC(x.c))dC+=+x.v;if(!x.ok){n++;np+=+x.v}}});
- return{E,ER,C,CP,n,np,d:(E-EP)-dC}}
+ m.e.forEach(e=>{const x=s.i[e[0]];EP+=cent(e[3]);E+=cent(val(e[3],x));ER+=cent(paid(e[3],x))});
+ m.c.forEach(q=>{const x=s.i[q[0]],v=cent(val(q[4],x)),p=cent(paid(q[4],x));C+=v;CP+=p;if(!ALLOC(q[1]))dC+=v-cent(q[4]);if(!(x&&x.ok)){n++;np+=Math.max(0,v-p)}});
+ s.x.forEach(x=>{const v=cent(x.v);if(typ(x)==='e'){E+=v;ER+=x.ok?v:0}else{C+=v;CP+=x.ok?v:0;if(!ALLOC(x.c))dC+=v;if(!x.ok){n++;np+=v}}});
+ return{E:eur(E),ER:eur(ER),C:eur(C),CP:eur(CP),n,np:eur(np),d:eur((E-EP)-dC)}}
 const SNAP={};const logC=(doc,now)=>{try{window.__logChange&&window.__logChange(doc,SNAP[doc],now)}catch(e){}};
 function save(k){const now=JSON.parse(JSON.stringify(st(k)));logC('meses/'+k,now);db.doc('meses/'+k).set(now).catch(()=>toast('Não consegui guardar. Tente de novo.'))}
 function saveA(){logC('plano/acoes',{d:A});db.doc('plano/acoes').set({d:A}).catch(()=>{})}
@@ -134,8 +138,8 @@ function inicio(){const m=M[cur],c=calc(m),s=st(m.k);$('mname').textContent=mlab
   h+=`<div class="mv"><span class="mvi">${window.__icTile(e.id||'',e.n,e.cat||'',e.inc,36)}<i class="who" style="background:${avCol(e.by)}">${ini(who)}</i></span><div><div class="t"><b>${esc(who)}</b> ${verb} ${esc(e.n)}</div><div class="s">${new Date(e.t).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})}</div></div><b class="num mask" style="color:${e.inc?'var(--gd)':'var(--ink)'}">${e.inc?'+':'-'}${fmt(e.v)}</b></div>`});
  $('mov').innerHTML=h||'<div class="empty">Ainda sem movimentos neste mês.<br>Quando alguém pagar ou receber, aparece aqui.</div>';$('mvN').textContent=ev.length?ev.length+' este mês':'';
  // donut
- const cat={};m.c.forEach(q=>cat[q[1]]=(cat[q[1]]||0)+val(q[4],s.i[q[0]]));s.x.forEach(x=>{if(typ(x)==='c')cat[x.c]=(cat[x.c]||0)+ +x.v});
- const tot=Object.values(cat).reduce((a,b)=>a+b,0)||1;let a0=-Math.PI/2,gg='';const R=48,cx=60,cy=60;const ent=Object.entries(cat).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]);
+ const cat={};m.c.forEach(q=>cat[q[1]]=(cat[q[1]]||0)+cent(val(q[4],s.i[q[0]])));s.x.forEach(x=>{if(typ(x)==='c')cat[x.c]=(cat[x.c]||0)+cent(x.v)});
+ Object.keys(cat).forEach(k=>cat[k]=eur(cat[k]));const tot=eur(somaC(Object.values(cat)))||1;let a0=-Math.PI/2,gg='';const R=48,cx=60,cy=60;const ent=Object.entries(cat).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]);
  ent.forEach(([k,v])=>{const a1=a0+v/tot*2*Math.PI-0.02,l=a1-a0>Math.PI?1:0;gg+=`<path pathLength="100" style="${RM?'':`stroke-dasharray:100;animation:draw .9s ease-out both ${(a0+Math.PI/2)/7}s`}" d="M${cx+R*Math.cos(a0)} ${cy+R*Math.sin(a0)} A${R} ${R} 0 ${l} 1 ${cx+R*Math.cos(a1)} ${cy+R*Math.sin(a1)}" fill="none" stroke="${CC[k]}" stroke-width="14" stroke-linecap="round"/>`;a0=a1+0.02});
  $('donut').innerHTML=gg+`<text x="60" y="56" text-anchor="middle" font-size="9" fill="currentColor" opacity=".6">Total</text><text x="60" y="71" text-anchor="middle" font-size="13" font-weight="800" fill="currentColor" class="mask">${fmt0(tot)}</text>`;
  $('leg').innerHTML=ent.map(([k,v])=>`<div><i style="background:${CC[k]}"></i><span>${esc(k)} <span class="mut">${Math.round(v/tot*100)}%</span></span><b class="num mask">${fmt0(v)}</b></div>`).join('');
@@ -148,21 +152,22 @@ function inicio(){const m=M[cur],c=calc(m),s=st(m.k);$('mname').textContent=mlab
 // ---------- CONTAS ----------
 function contas(){const m=M[cur],s=st(m.k);const show=(ok,w)=>!(F==='open'&&ok)&&!(F==='done'&&!ok)&&!(W&&w!==W&&w!=='Casal');
  let h='',tot=0,done=0;
- if(TT==='e'){let rows='';m.e.forEach(e=>{const x=s.i[e[0]];tot+=val(e[3],x);done+=paid(e[3],x);if(show(x&&x.ok,e[2]))rows+=rowHTML(e[0],'Entradas',e[1],e[2],e[4],e[3],x,true)});
-  s.x.filter(x=>typ(x)==='e').forEach(x=>{tot+=+x.v;done+=x.ok?+x.v:0;if(show(x.ok,x.w))rows+=rowHTML('x:'+x.id,'Entradas',x.n,x.w,'Ganho extra',+x.v,{ok:x.ok,by:x.by},true)});
+ if(TT==='e'){let rows='';m.e.forEach(e=>{const x=s.i[e[0]];tot+=cent(val(e[3],x));done+=cent(paid(e[3],x));if(show(x&&x.ok,e[2]))rows+=rowHTML(e[0],'Entradas',e[1],e[2],e[4],e[3],x,true)});
+  s.x.filter(x=>typ(x)==='e').forEach(x=>{tot+=cent(x.v);done+=x.ok?cent(x.v):0;if(show(x.ok,x.w))rows+=rowHTML('x:'+x.id,'Entradas',x.n,x.w,'Ganho extra',+x.v,{ok:x.ok,by:x.by},true)});
   h=rows?`<div class="grp"><span>Entradas</span></div><div class="lst">${rows}</div>`:''}
- else ORD.forEach(cat=>{let rows='',sub=0;m.c.filter(c=>c[1]===cat).forEach(c=>{const x=s.i[c[0]];sub+=val(c[4],x);done+=paid(c[4],x);if(show(x&&x.ok,c[3]))rows+=rowHTML(c[0],cat,c[2],c[3],c[5],c[4],x,false)});
-  s.x.filter(x=>typ(x)==='c'&&x.c===cat).forEach(x=>{sub+=+x.v;done+=x.ok?+x.v:0;if(show(x.ok,x.w||'Casal'))rows+=rowHTML('x:'+x.id,cat,x.n,x.w||'Casal','Lançamento extra',+x.v,{ok:x.ok,by:x.by},false)});
-  tot+=sub;if(rows)h+=`<div class="grp"><span>${esc(cat)}</span><span class="num mask">${fmt(sub)}</span></div><div class="lst">${rows}</div>`});
+ else ORD.forEach(cat=>{let rows='',sub=0;m.c.filter(c=>c[1]===cat).forEach(c=>{const x=s.i[c[0]];sub+=cent(val(c[4],x));done+=cent(paid(c[4],x));if(show(x&&x.ok,c[3]))rows+=rowHTML(c[0],cat,c[2],c[3],c[5],c[4],x,false)});
+  s.x.filter(x=>typ(x)==='c'&&x.c===cat).forEach(x=>{sub+=cent(x.v);done+=x.ok?cent(x.v):0;if(show(x.ok,x.w||'Casal'))rows+=rowHTML('x:'+x.id,cat,x.n,x.w||'Casal','Lançamento extra',+x.v,{ok:x.ok,by:x.by},false)});
+  tot+=sub;if(rows)h+=`<div class="grp"><span>${esc(cat)}</span><span class="num mask">${fmt(eur(sub))}</span></div><div class="lst">${rows}</div>`});
  $('lst').innerHTML=h||'<div class="empty">Nada a mostrar com este filtro.</div>';bindSwipe($('lst'));
- $('lt1').innerHTML=(TT==='e'?'Recebido ':'Pago ')+`<b class="num mask" style="color:var(--ink)">${fmt(done)}</b>`;$('lt2').innerHTML=`Total <b class="num mask" style="color:var(--ink)">${fmt(tot)}</b>`}
+ $('lt1').innerHTML=(TT==='e'?'Recebido ':'Pago ')+`<b class="num mask" style="color:var(--ink)">${fmt(eur(done))}</b>`;$('lt2').innerHTML=`Total <b class="num mask" style="color:var(--ink)">${fmt(eur(tot))}</b>`}
 
 // ---------- DÍVIDAS ----------
-function debtPaid(){const p={};M.forEach(m=>{const s=st(m.k);m.c.forEach(c=>{const g=GRP[c[0]];if(g)p[g]=(p[g]||0)+paid(c[4],s.i[c[0]])});s.x.forEach(x=>{if(typ(x)==='c'&&x.c==='Cartões'&&x.ok)p.c=(p.c||0)+ +x.v})});return p}
-function dividas(){const p=debtPaid();let tot=0,all=0;
- $('dlist').innerHTML=DEB.map(d=>{const pd=p[d[0]]||0,f=Math.max(0,d[2]-pd);tot+=f;all+=d[2];const pc=Math.min(100,pd/d[2]*100);
+function debtPaid(){const p={};M.forEach(m=>{const s=st(m.k);m.c.forEach(c=>{const g=GRP[c[0]];if(g)p[g]=(p[g]||0)+cent(paid(c[4],s.i[c[0]]))});s.x.forEach(x=>{if(typ(x)==='c'&&x.c==='Cartões'&&x.ok)p.c=(p.c||0)+cent(x.v)})});
+ Object.keys(p).forEach(k=>p[k]=eur(p[k]));return p}
+function dividas(){const p=debtPaid();let totC=0,allC=0;
+ $('dlist').innerHTML=DEB.map(d=>{const pd=p[d[0]]||0,f=eur(Math.max(0,cent(d[2])-cent(pd)));totC+=cent(f);allC+=cent(d[2]);const pc=Math.min(100,pd/d[2]*100);
   return `<div class="dc" style="background:${DCOL[d[0]]||DCOL.fin}"><div class="h"><span class="dt">${window.__icDebt(d[0])}<span>${esc(d[1])}<small>${esc(d[4])}</small></span></span><span>${f<=0?'✓ Paga':Math.round(pc)+'%'}</span></div><div class="f num mask">${fmt(f)}</div><div class="pb"><i style="width:${pc}%"></i></div><div class="k"><span>Pago <b class="num mask">${fmt(pd)}</b></span><span>Prestação <b class="num">${fmt(d[3])}</b></span><span>Faltam ~<b>${Math.ceil(f/d[3])}</b></span></div></div>`}).join('');
- anim($('dTot'),tot);const pc=all?(all-tot)/all*100:0;$('dPc').textContent=Math.round(pc)+'%';$('dRing').style.strokeDashoffset=289*(1-pc/100);$('dSub').textContent=`De ${fmt(all)} no início do plano`}
+ const tot=eur(totC),all=eur(allC);anim($('dTot'),tot);const pc=all?(all-tot)/all*100:0;$('dPc').textContent=Math.round(pc)+'%';$('dRing').style.strokeDashoffset=289*(1-pc/100);$('dSub').textContent=`De ${fmt(all)} no início do plano`}
 
 // ---------- PLANO ----------
 function plano(){let n=0,d=0;$('alist').innerHTML=ACT.map(([ph,it])=>`<div class="ph">${esc(ph)}</div><div class="lst">`+it.map(([id,t,gn])=>{n++;const ok=!!A[id];if(ok)d++;return `<div class="ac ${ok?'ok':''}" data-act="${id}"><span class="cb">${ok?'✓':''}</span><span>${esc(t)}</span><span class="gain">${esc(gn)}</span></div>`}).join('')+'</div>').join('');$('aT').textContent=`${d} de ${n} feitas`;$('aB').style.width=(d/n*100)+'%'}
@@ -172,21 +177,24 @@ $('alist').onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;A[b.d
 function exitInfo(){const ida=+$('ida').value,mb=Math.max(0,+$('em').value||0),ex=ida-mb,mm=((ex%12)+12)%12+1,yr=2027+Math.floor(ex/12),base=K.base;
  const prop=Math.round(base*mm/12*3*0.8),yrs=Math.max(0,yr-(+$('ey').value||2024)-(mm<12?1:0)),comp=$('eacc').checked?Math.round(14/30*base*yrs):0;
  const ov=$('eov').value;return{ex,mb,prop,comp,yrs,tot:ov!==''?+ov:prop+comp,ov:ov!=='',nos:$('enos').checked,lab:MES[mm-1]+' '+yr}}
-function lump(i){let t=0;FL.forEach(f=>{if(+f.m===i)t+=+f.v});return t}
-function simTo(x,end,rq,th,atr){let debt=K.debt,sav=0,free=null,goal=null;const pts=[],mt=+$('mt').value||0,E=exitInfo();
- for(let i=0;i<=end;i++){let inc=D.I[i]-K.rq+rq+x+(th?K.th:0)+(th&&i===0?atr:0)+lump(i)+(i===E.ex?E.tot:0);
-  if(E.nos&&i>E.ex&&i<=+$('ida').value)inc-=K.sal+(i%12===6||i%12===10?K.sub:0);debt*=1+K.rate/12;const pay=Math.min(debt,i===0?K.pay0:K.pay);debt-=pay;let av=inc-D.L[i]-pay+(M[i]?calc(M[i]).d:0);
-  if(av<0){const u=Math.min(sav,-av);sav-=u;av+=u;debt-=av}else{const y=Math.min(av,debt);debt-=y;av-=y;sav+=av}const lab=MES[i%12]+' '+(2027+Math.floor(i/12));if(debt<1&&free==null)free=[lab,i];if(sav>=mt&&goal==null)goal=[lab,i];pts.push([debt,sav])}
- return{debt,sav,free,goal,pts}}
-const CR=K.carR/12;function carBal(n){let b=K.car;for(let i=0;i<n;i++)b=b*(1+CR)-K.carP;return Math.max(0,b)}
-function fundo(){$('ft').textContent=fmt(FL.reduce((a,f)=>a+ +f.v,0));
+function lumpC(i){return somaC(FL.filter(f=>+f.m===i),f=>f.v)}
+// simulador mês a mês, todo em cêntimos; juros mensais com arredondamento bancário (juroC)
+function simTo(x,end,rq,th,atr){let debt=cent(K.debt),sav=0,free=null,goal=null;const pts=[],mt=cent(+$('mt').value||0),E=exitInfo();
+ for(let i=0;i<=end;i++){let inc=cent(D.I[i])-cent(K.rq)+cent(rq)+cent(x)+(th?cent(K.th):0)+(th&&i===0?cent(atr):0)+lumpC(i)+(i===E.ex?cent(E.tot):0);
+  if(E.nos&&i>E.ex&&i<=+$('ida').value)inc-=cent(K.sal)+(i%12===6||i%12===10?cent(K.sub):0);debt+=juroC(debt,K.rate/12);const pay=Math.min(debt,cent(i===0?K.pay0:K.pay));debt-=pay;let av=inc-cent(D.L[i])-pay+(M[i]?cent(calc(M[i]).d):0);
+  if(av<0){const u=Math.min(sav,-av);sav-=u;av+=u;debt-=av}else{const y=Math.min(av,debt);debt-=y;av-=y;sav+=av}const lab=MES[i%12]+' '+(2027+Math.floor(i/12));if(debt<100&&free==null)free=[lab,i];if(sav>=mt&&goal==null)goal=[lab,i];pts.push([eur(debt),eur(sav)])}
+ return{debt:eur(debt),sav:eur(sav),free,goal,pts}}
+// saldo do crédito do carro ao fim de n meses (cêntimos, juros arredondados ao cêntimo)
+const CR=K.carR/12;function carBal(n){let b=cent(K.car);for(let i=0;i<n;i++)b=b+juroC(b,CR)-cent(K.carP);return eur(Math.max(0,b))}
+function fundo(){$('ft').textContent=fmt(eur(somaC(FL,f=>f.v)));
  $('fl').innerHTML=FL.length?FL.map((f,j)=>`<div class="mv" data-j="${j}" style="cursor:pointer"><span class="av" style="background:var(--g)">+</span><div><div class="t">${esc(f.d)}</div><div class="s">${esc(MES[f.m%12]+' '+(2027+Math.floor(f.m/12)))} · toque para remover</div></div><b class="num mask" style="color:var(--gd)">+${fmt(+f.v)}</b></div>`).join(''):'<div class="empty" style="padding:6px">Ainda nada registado.</div>'}
 function brasil(){fundo();const x=+$('xin').value,rq=+$('rq').value||0,th=$('th').checked,atr=+$('atr').value||0,mt=+$('mt').value||0;$('xv').textContent=fmt(x);
  const r=simTo(x,D.I.length-1,rq,th,atr);last=r.pts;draw();
  const end=+$('ida').value,lab=MES[end%12]+' '+(2027+Math.floor(end/12));
  // anel e marcos
- const p=debtPaid(),cardsPaid=Math.min(K.debt,p.c||0),extra=FL.reduce((a,f)=>a+ +f.v,0);let ganhos=0;Object.values(S).forEach(s=>(s.x||[]).forEach(q=>{if(typ(q)==='e'&&q.ok)ganhos+=+q.v}));
- const pc=Math.min(100,(cardsPaid+extra+ganhos)/(K.debt+mt)*100);window.__brasilInfo&&window.__brasilInfo({feito:cardsPaid+extra+ganhos,alvo:K.debt+mt,mt,extra,pc});$('bPc').textContent=Math.round(pc)+'%';window.__drawLogo&&window.__drawLogo(pc);window.__bgProgress&&window.__bgProgress(pc);$('bRing').style.strokeDashoffset=339.3*(1-pc/100);
+ const p=debtPaid(),cardsC=Math.min(cent(K.debt),cent(p.c||0)),extraC=somaC(FL,f=>f.v);let ganhosC=0;Object.values(S).forEach(s=>(s.x||[]).forEach(q=>{if(typ(q)==='e'&&q.ok)ganhosC+=cent(q.v)}));
+ const feitoC=cardsC+extraC+ganhosC,alvoC=cent(K.debt)+cent(mt),extra=eur(extraC);
+ const pc=Math.min(100,feitoC/alvoC*100);window.__brasilInfo&&window.__brasilInfo({feito:eur(feitoC),alvo:eur(alvoC),mt,extra,pc});$('bPc').textContent=Math.round(pc)+'%';window.__drawLogo&&window.__drawLogo(pc);window.__bgProgress&&window.__bgProgress(pc);$('bRing').style.strokeDashoffset=339.3*(1-pc/100);
  const now=new Date(),nowIdx=(now.getFullYear()-2027)*12+now.getMonth(),left=Math.max(0,end-Math.max(nowIdx,-1));
  $('bIda').textContent=lab;$('bLeft').textContent=left>0?`faltam ${left} meses`:'é já!';
  const E=exitInfo();
@@ -194,13 +202,13 @@ function brasil(){fundo();const x=+$('xin').value,rq=+$('rq').value||0,th=$('th'
  // saída da empresa
  $('eTxt').textContent=`Saída em ${E.lab} (${E.yrs} anos completos de casa). Estimativa líquida a receber:`;$('eVal').textContent=fmt(E.tot);$('eLoss').textContent=(E.ov?'':`Proporcionais ~${fmt(E.prop)}`+(E.comp?` + compensação ~${fmt(E.comp)}`:''))+(E.nos&&E.mb?` · Sem ordenado durante ${E.mb} meses: perdem ~${fmt(E.mb*K.sal)}`:'');
  // quanto falta por mês
- const vm=+$('vm').value||0,vc=+$('vc').value||0,cb=carBal(end+1),net=vc-cb,goal=Math.max(0,mt-vm-net);let need=0;
+ const vm=+$('vm').value||0,vc=+$('vc').value||0,cb=carBal(end+1),net=eur(cent(vc)-cent(cb)),goal=eur(Math.max(0,cent(mt)-cent(vm)-cent(net)));let need=0;
  while(need<5000){const q=simTo(x+need,end,rq,th,atr);if(q.debt<1&&q.sav>=goal)break;need+=5}
  LS.set('cf_p28',JSON.stringify({ida:$('ida').value,vm:$('vm').value,vc:$('vc').value}));
  $('nida').textContent=lab;const nv=need>=5000?'demasiado':fmt(need);$('nval').textContent=nv;$('nval2').textContent=nv;
  $('nsub').textContent=`Durante ${end+1} meses, além do extra que já puseram. `+(vc?(net>=0?`O carro deixa ${fmt(net)} depois de pagar o crédito.`:`O carro não chega para o crédito: faltam ${fmt(-net)}.`):`Na ida ainda faltam ~${fmt(cb)} do crédito do carro.`);
- let lf=need;const mix=[];const add=(t,v)=>{if(lf<=0)return;const u=Math.min(lf,v);mix.push([t,u]);lf-=u};
- if(!th)add(K.thTxt,K.th);if(rq<K.rqReal)add(K.rqTxt,K.rqReal-rq);add('Freelance de informática',200);add('Entregas de moto ao fim de semana',200);add('Part-time ao sábado',250);add('Mais horas extra',9999);
+ let lf=cent(need);const mix=[];const add=(t,v)=>{if(lf<=0)return;const u=Math.min(lf,cent(v));mix.push([t,eur(u)]);lf-=u};
+ if(!th)add(K.thTxt,K.th);if(rq<K.rqReal)add(K.rqTxt,eur(cent(K.rqReal)-cent(rq)));add('Freelance de informática',200);add('Entregas de moto ao fim de semana',200);add('Part-time ao sábado',250);add('Mais horas extra',9999);
  $('nmix').innerHTML=need?mix.map(([t,v])=>`<span>${esc(t)}</span><b class="num">+${fmt(v)}</b>`).join(''):'<span style="color:var(--gd)">Já chegam lá. Mantenham o plano. ✓</span>';
  const pre=end-6;$('ntl').innerHTML=[['Dezembro 2026','Arrumar a casa: débitos, seguros, cartões na gaveta.'],['Janeiro 2027',K.janTxt],['Todo 2027','Extras e subsídios vão para os cartões.'],[MES[((pre%12)+12)%12]+' '+(2027+Math.floor(pre/12)),'Avaliar carro e moto, liquidação do carro, documentos, escola e casa no Brasil.'],[lab,'Vender carro e moto, pagar o crédito do carro e embarcar.']].map(([a,b])=>`<div><b>${esc(a)}</b><br><span class="mut">${esc(b)}</span></div>`).join('')}
 function draw(){const s=$('chart'),Wd=s.clientWidth,H=s.clientHeight;if(!Wd||!last.length)return;const mx=Math.max(...last.map(q=>Math.max(q[0],q[1])),1),X=i=>8+i*(Wd-16)/(last.length-1),Y=v=>H-22-(v/mx)*(H-34);
@@ -237,7 +245,7 @@ window.__openSheet=openSheet;window.__closeSheet=close;
 function openItem(id){const f=find(id);if(!f)return;const inc=f.inc;
  openSheet(`<h3>${esc(f.name)}</h3><div class="mut">Previsto: ${fmt(f.plan)}${f.note?' · '+esc(f.note):''}</div>${f.x?'':`<label class="fld" for="sv">Valor real (deixe vazio se foi o previsto)</label><input class="inp" id="sv" type="number" step="0.01" inputmode="decimal" value="${hasV(f.o)?esc(f.o.v):''}" placeholder="${f.plan.toFixed(2)}">${inc?'':`<label class="fld" for="sd">Dia em que vence (todos os meses)</label><input class="inp" id="sd" type="number" min="1" max="31" inputmode="numeric" value="${DIAS[id]||''}" placeholder="Ex.: 8 · serve para os lembretes">`}`}
  <div class="row2"><button class="b ${f.o.ok?'o':'g'}" id="sOk">${f.o.ok?'Desmarcar':(inc?'Recebido ✓':'Paguei ✓')}</button><button class="b bl" id="sSave">Guardar</button></div>${f.x?'<button class="b x" id="sDel" style="width:100%;margin-top:6px">Remover lançamento</button>':''}`);
- const apply=tog=>{if(!f.x){const v=$('sv').value;f.o.v=v===''?null:+v;const sd=$('sd');if(sd){const d=Math.max(0,Math.min(31,parseInt(sd.value)||0));if((DIAS[id]||0)!==d){if(d)DIAS[id]=d;else delete DIAS[id];db.doc('config/dias').set({d:DIAS}).catch(()=>{})}}}if(tog)f.o.ok=!f.o.ok;f.o.by=ME;f.o.t=Date.now();if(f.x)f.o.ts=Date.now();save(M[cur].k);close();after(f,id,tog)};
+ const apply=tog=>{if(!f.x){const v=$('sv').value;f.o.v=v===''?null:eur2(v);const sd=$('sd');if(sd){const d=Math.max(0,Math.min(31,parseInt(sd.value)||0));if((DIAS[id]||0)!==d){if(d)DIAS[id]=d;else delete DIAS[id];db.doc('config/dias').set({d:DIAS}).catch(()=>{})}}}if(tog)f.o.ok=!f.o.ok;f.o.by=ME;f.o.t=Date.now();if(f.x)f.o.ts=Date.now();save(M[cur].k);close();after(f,id,tog)};
  $('sOk').onclick=()=>apply(true);$('sSave').onclick=()=>apply(false);if(f.x)$('sDel').onclick=()=>{const s=st(M[cur].k);s.x=s.x.filter(q=>q!==f.o);save(M[cur].k);close();all();toast('Lançamento removido')}}
 function newSheet(t0){let t=t0;
  openSheet(`<h3>Novo lançamento · ${esc(mlabel(M[cur]))}</h3>
@@ -250,7 +258,7 @@ function newSheet(t0){let t=t0;
  <div class="row2"><button type="button" class="b o" id="nx">Cancelar</button><button class="b bl">Guardar</button></div></form>`);
  setTimeout(()=>$('nn')&&$('nn').focus(),300);
  $('nt').onclick=e=>{const b=e.target.closest('button');if(!b)return;t=b.dataset.t;document.querySelectorAll('#nt button').forEach(x=>x.classList.toggle('on',x===b));$('ncw').style.display=t==='e'?'none':''};
- $('nx').onclick=close;$('nf').onsubmit=e=>{e.preventDefault();const k=M[cur].k;st(k).x.push({id:Date.now().toString(36),t,n:$('nn').value.trim(),v:+$('nv').value,c:t==='c'?$('nc').value:'Entradas',w:$('nw').value,ok:$('nok').checked,by:ME,ts:Date.now()});save(k);close();all();buzz(15);toast(t==='e'?'Ganho lançado ✓':'Despesa lançada ✓')}}
+ $('nx').onclick=close;$('nf').onsubmit=e=>{e.preventDefault();const k=M[cur].k;st(k).x.push({id:Date.now().toString(36),t,n:$('nn').value.trim(),v:eur2($('nv').value),c:t==='c'?$('nc').value:'Entradas',w:$('nw').value,ok:$('nok').checked,by:ME,ts:Date.now()});save(k);close();all();buzz(15);toast(t==='e'?'Ganho lançado ✓':'Despesa lançada ✓')}}
 
 // ---------- ajustes ----------
 $('gear').onclick=()=>{const hasPin=!!LS.get(lockKey(ME),''),th=document.documentElement.dataset.theme;
@@ -281,7 +289,7 @@ $('openSim').onclick=$('openSim2').onclick=()=>{$('sim').classList.add('on');buz
 $('rq').value=K.rq;$('atr').value=K.atr;$('thL').textContent=K.thLabel;$('rqL').textContent=K.rqLabel;$('simNote').textContent=K.simNote;
 ['xin','rq','th','atr','mt','ida','vm','vc','ey','em','eacc','enos','eov'].forEach(id=>$(id).addEventListener('input',brasil));
 {const o=[];for(let i=0;i<36;i++)o.push(`<option value="${i}">${MES[i%12]} ${String(2027+Math.floor(i/12)).slice(2)}</option>`);$('fm').innerHTML=o.join('');$('fm').value=String(Math.min(cur,35))}
-$('ff').onsubmit=e=>{e.preventDefault();FL.push({m:+$('fm').value,d:$('fd').value.trim(),v:+$('fv').value});$('fd').value='';$('fv').value='';saveF();brasil();buzz(15);toast('Dinheiro extra registado ✓')};
+$('ff').onsubmit=e=>{e.preventDefault();FL.push({m:+$('fm').value,d:$('fd').value.trim(),v:eur2($('fv').value)});$('fd').value='';$('fv').value='';saveF();brasil();buzz(15);toast('Dinheiro extra registado ✓')};
 $('fl').onclick=e=>{const r=e.target.closest('[data-j]');if(!r)return;const j=+r.dataset.j;openSheet(`<h3>Remover "${esc(FL[j].d)}"?</h3><div class="row2"><button class="b o" id="cx">Cancelar</button><button class="b" id="cy" style="background:var(--r);color:#fff">Remover</button></div>`);$('cx').onclick=close;$('cy').onclick=()=>{FL.splice(j,1);saveF();close();brasil()}};
 
 // ---------- API para os módulos extra ----------

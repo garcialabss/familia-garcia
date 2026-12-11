@@ -156,19 +156,21 @@ async function copiesSheet(){const ap=A();ap.openSheet('<h3>Cópias de seguranç
   const doc=await ap.db.collection('copias').doc(id).get();if(!doc.exists)return;const c=doc.data();if(d)downloadSafe(c,'familia-garcia-copia-'+id+'.json');else ask(c)}}
 
 // ---------- relatório do mês ----------
+// somas em cêntimos inteiros (dinheiro.js); só se volta a € para mostrar
+const {cent,eur,somaC}=window.__DIN;
 function report(){const ap=A(),m=ap.M[ap.cur],s=ap.st(m.k),c=ap.calc(m),fmt=ap.fmt;const i=ap.cur,pm=i>0?ap.M[i-1]:null,pc=pm?ap.calc(pm):null;
- const ml=ap.mlabel(m),prev=c.E-c.C,pago=c.C?Math.round(c.CP/c.C*100):0;
- const cat={};m.c.forEach(q=>cat[q[1]]=(cat[q[1]]||0)+ap.val(q[4],s.i[q[0]]));s.x.forEach(x=>{if(ap.typ(x)==='c')cat[x.c]=(cat[x.c]||0)+ +x.v});
- const tot=Object.values(cat).reduce((a,b)=>a+b,0)||1;const cats=Object.entries(cat).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]);
- const pcat={};if(pm){const ps=ap.st(pm.k);pm.c.forEach(q=>pcat[q[1]]=(pcat[q[1]]||0)+ap.val(q[4],ps.i[q[0]]));ps.x.forEach(x=>{if(ap.typ(x)==='c')pcat[x.c]=(pcat[x.c]||0)+ +x.v})}
+ const ml=ap.mlabel(m),prev=eur(cent(c.E)-cent(c.C)),pago=c.C?Math.round(c.CP/c.C*100):0;
+ const catC=(mm,ss)=>{const o={};mm.c.forEach(q=>o[q[1]]=(o[q[1]]||0)+cent(ap.val(q[4],ss.i[q[0]])));ss.x.forEach(x=>{if(ap.typ(x)==='c')o[x.c]=(o[x.c]||0)+cent(x.v)});Object.keys(o).forEach(k=>o[k]=eur(o[k]));return o};
+ const cat=catC(m,s);const tot=eur(somaC(Object.values(cat)))||1;const cats=Object.entries(cat).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]);
+ const pcat=pm?catC(pm,ap.st(pm.k)):{};
  const rows=m.c.map(q=>{const x=s.i[q[0]],ok=x&&x.ok;return[q[2],q[1],ap.val(q[4],x),ok,ok&&x.by?ap.NAMES[x.by]||'':'']}).concat(s.x.filter(x=>ap.typ(x)==='c').map(x=>[x.n+' (extra)',x.c,+x.v,x.ok,x.ok&&x.by?ap.NAMES[x.by]||'':'']));
  const ent=m.e.map(q=>{const x=s.i[q[0]];return[q[1],ap.val(q[3],x),x&&x.ok]}).concat(s.x.filter(x=>ap.typ(x)==='e').map(x=>[x.n+' (extra)',+x.v,x.ok]));
- const dp=ap.debtPaid();const debts=ap.DEB.map(d=>{const p=dp[d[0]]||0,f=Math.max(0,d[2]-p);return[d[1],d[2],f,Math.min(100,p/d[2]*100)]});
- const dT=debts.reduce((a,d)=>a+d[2],0),dA=debts.reduce((a,d)=>a+d[1],0);const br=ap.FL.reduce((a,f)=>a+ +f.v,0);
+ const dp=ap.debtPaid();const debts=ap.DEB.map(d=>{const p=dp[d[0]]||0,f=eur(Math.max(0,cent(d[2])-cent(p)));return[d[1],d[2],f,Math.min(100,p/d[2]*100)]});
+ const dT=eur(somaC(debts,d=>d[2])),dA=eur(somaC(debts,d=>d[1]));const br=eur(somaC(ap.FL,f=>f.v));
  const pend=rows.filter(r=>!r[3]);const logo=window.__logoSVG?uniq(window.__logoSVG(+LS.get('fg_logo_pct',0),54,14)):'';
- const diff=(k)=>pm&&pcat[k]!=null?(()=>{const d=(cat[k]||0)-pcat[k];return Math.abs(d)<1?'<span style="color:#94a3b8">=</span>':`<span class="${d>0?'rneg':'rpos'}">${d>0?'+':''}${fmt(d)}</span>`})():'';
- let note=prev>=0?`Este mês sobram <b>${fmt(prev)}</b>.`:`Este mês faltam <b>${fmt(-prev)}</b>.`;if(pc){const d=prev-(pc.E-pc.C);note+=` Em relação a ${ap.MESL[+pm.k.slice(5)-1].toLowerCase()}, ${d>=0?'ficam melhor':'ficam pior'} em <b>${fmt(Math.abs(d))}</b>.`}
- if(pend.length)note+=` Ainda há <b>${pend.length}</b> ${pend.length===1?'conta':'contas'} por pagar (${fmt(pend.reduce((a,r)=>a+r[2],0))}).`;else note+=' Todas as contas estão pagas. ✓';
+ const diff=(k)=>pm&&pcat[k]!=null?(()=>{const d=eur(cent(cat[k]||0)-cent(pcat[k]));return Math.abs(d)<1?'<span style="color:#94a3b8">=</span>':`<span class="${d>0?'rneg':'rpos'}">${d>0?'+':''}${fmt(d)}</span>`})():'';
+ let note=prev>=0?`Este mês sobram <b>${fmt(prev)}</b>.`:`Este mês faltam <b>${fmt(-prev)}</b>.`;if(pc){const d=eur(cent(prev)-(cent(pc.E)-cent(pc.C)));note+=` Em relação a ${ap.MESL[+pm.k.slice(5)-1].toLowerCase()}, ${d>=0?'ficam melhor':'ficam pior'} em <b>${fmt(Math.abs(d))}</b>.`}
+ if(pend.length)note+=` Ainda há <b>${pend.length}</b> ${pend.length===1?'conta':'contas'} por pagar (${fmt(eur(somaC(pend,r=>r[2])))}).`;else note+=' Todas as contas estão pagas. ✓';
  let r=$('rep');if(!r){r=document.createElement('div');r.id='rep';document.body.appendChild(r)}
  r.innerHTML=`<div class="rbar"><button class="c" id="rC">Fechar</button><b>Relatório</b><button class="p" id="rP">Guardar PDF</button></div>
  <div class="rpage"><div class="rhead">${logo}<div><h1>Relatório de ${esc(ml)}</h1><div class="m">Família Garcia · Controle financeiro · gerado a ${new Date().toLocaleDateString('pt-PT',{day:'numeric',month:'long',year:'numeric'})}</div></div></div>
@@ -190,8 +192,9 @@ async function getRate(){const today=new Date().toISOString().slice(0,10);if(BRL
 const R$=v=>'R$ '+Math.round(v).toLocaleString('pt-BR');
 function paintBR(){const ap=A();if(!ap||!BI)return;let el=$('brl');if(!el){const h=document.querySelector('#v-brasil .bhero');if(!h)return;el=document.createElement('div');el.id='brl';el.className='brl';h.appendChild(el)}
  const now=new Date(),idx=(now.getFullYear()-2027)*12+now.getMonth();let prev='';
- if(BI.feito>=BI.alvo)prev='Meta atingida! 🎉';else if(idx<1||BI.feito<=0)prev='A previsão aparece quando houver um mês de plano registado.';
- else{const rate=BI.feito/(idx+1);const left=Math.ceil((BI.alvo-BI.feito)/rate);const t=idx+left;prev=left>120?'A este ritmo ainda falta muito: cada extra ajuda.':`A este ritmo chegam à meta em <b>${ap.MESL[t%12]} ${2027+Math.floor(t/12)}</b>.`}
+ const fC=cent(BI.feito),aC=cent(BI.alvo);
+ if(fC>=aC)prev='Meta atingida! 🎉';else if(idx<1||fC<=0)prev='A previsão aparece quando houver um mês de plano registado.';
+ else{const rate=fC/(idx+1);const left=Math.ceil((aC-fC)/rate);const t=idx+left;prev=left>120?'A este ritmo ainda falta muito: cada extra ajuda.':`A este ritmo chegam à meta em <b>${ap.MESL[t%12]} ${2027+Math.floor(t/12)}</b>.`}
  const r=BRL.rate;el.innerHTML=r?`<div class="mut">Em reais, com o câmbio de hoje</div><div><b class="big2 num mask">${R$(BI.extra*r)}</b> <span class="mut">juntados · meta ${R$(BI.mt*r)}</span></div><div class="mut">1 € = R$ ${r.toFixed(2).replace('.',',')}</div><div>${prev}</div>`:`<div>${prev}</div>`}
 window.__brasilInfo=i=>{BI=i;paintBR()};
 
@@ -225,7 +228,7 @@ function importSheet(){const ap=A();ap.openSheet(`<h3>Importar extrato do banco<
   <button class="b bl" id="iGo" style="width:100%">Lançar selecionados</button>`;
   $('iL').onchange=e=>{const s=e.target.closest('[data-c]');if(s)ok[+s.dataset.c].c=s.value};
   $('iGo').onclick=()=>{const sel=[...document.querySelectorAll('#iL input[data-j]:checked')].map(c=>ok[+c.dataset.j]);if(!sel.length){ap.toast('Nada selecionado');return}
-   const ks=new Set();sel.forEach((x,n)=>{const s=ap.st(x.k);s.x.push({id:(Date.now()+n).toString(36),t:x.v>0?'e':'c',n:x.t.slice(0,60)||'Movimento',v:Math.abs(x.v),c:x.v>0?'Entradas':x.c,w:'Casal',ok:true,by:ap.ME,ts:x.d.getTime()+43200000,imp:x.imp});ks.add(x.k)});
+   const ks=new Set();sel.forEach((x,n)=>{const s=ap.st(x.k);s.x.push({id:(Date.now()+n).toString(36),t:x.v>0?'e':'c',n:x.t.slice(0,60)||'Movimento',v:eur(Math.abs(cent(x.v))),c:x.v>0?'Entradas':x.c,w:'Casal',ok:true,by:ap.ME,ts:x.d.getTime()+43200000,imp:x.imp});ks.add(x.k)});
    ks.forEach(k=>ap.save(k));ap.close();ap.all();ap.toast(sel.length+' movimentos lançados ✓');ap.buzz(15)}}}
 
 // ---------- lembretes (notificações) ----------

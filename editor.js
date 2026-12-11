@@ -3,7 +3,8 @@
 const MESL=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const ALLOC=c=>c==='Cartões'||c==='Poupança';
 const CATS=['Casa','Filhos','Transporte','Dívidas','Cartões','Dia a dia','Poupança'];
-const r2=v=>Math.round(v*100)/100;
+// valores em € normalizados a cêntimos (dinheiro.js); somas feitas em cêntimos inteiros
+const {cent,eur}=window.__DIN;const r2=v=>eur(cent(v));const addE=(a,b)=>eur(cent(a)+cent(b)),subE=(a,b)=>eur(cent(a)-cent(b));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=v=>r2(v).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 const $=id=>document.getElementById(id);
@@ -25,16 +26,16 @@ const N=D=>D.months.length,LAST=D=>D.months.length-1;
 
 // ---- operações sobre o plano ----
 function setVal(D,id,from,v){let last=null;
- for(let i=from;i<N(D);i++){const m=D.months[i];const e=m.e.find(x=>x[0]===id);if(e){const d=v-e[3];e[3]=v;D.I[i]=r2(D.I[i]+d);if(i===LAST(D))last=['I',d];continue}
-  const c=m.c.find(x=>x[0]===id);if(c){const d=v-c[4];c[4]=v;if(!ALLOC(c[1]))D.L[i]=r2(D.L[i]+d);if(i===LAST(D)&&!ALLOC(c[1]))last=['L',d]}}
- if(last)for(let i=N(D);i<D.L.length;i++)D[last[0]][i]=r2(D[last[0]][i]+last[1])}
+ for(let i=from;i<N(D);i++){const m=D.months[i];const e=m.e.find(x=>x[0]===id);if(e){const d=subE(v,e[3]);e[3]=v;D.I[i]=addE(D.I[i],d);if(i===LAST(D))last=['I',d];continue}
+  const c=m.c.find(x=>x[0]===id);if(c){const d=subE(v,c[4]);c[4]=v;if(!ALLOC(c[1]))D.L[i]=addE(D.L[i],d);if(i===LAST(D)&&!ALLOC(c[1]))last=['L',d]}}
+ if(last)for(let i=N(D);i<D.L.length;i++)D[last[0]][i]=addE(D[last[0]][i],last[1])}
 function addItem(D,o){const id='u-'+Date.now().toString(36);const to=o.to<0?LAST(D):o.to;
- for(let i=o.from;i<=to;i++){D.months[i].c.push([id,o.cat,o.name,o.who,o.v,'Acrescentado nos ajustes']);if(!ALLOC(o.cat))D.L[i]=r2(D.L[i]+o.v)}
- if(o.to<0&&!ALLOC(o.cat))for(let i=N(D);i<D.L.length;i++)D.L[i]=r2(D.L[i]+o.v)}
+ for(let i=o.from;i<=to;i++){D.months[i].c.push([id,o.cat,o.name,o.who,o.v,'Acrescentado nos ajustes']);if(!ALLOC(o.cat))D.L[i]=addE(D.L[i],o.v)}
+ if(o.to<0&&!ALLOC(o.cat))for(let i=N(D);i<D.L.length;i++)D.L[i]=addE(D.L[i],o.v)}
 function removeItem(D,id,from){let last=null;
- for(let i=from;i<N(D);i++){const m=D.months[i];let j=m.e.findIndex(x=>x[0]===id);if(j>=0){const v=m.e[j][3];D.I[i]=r2(D.I[i]-v);m.e.splice(j,1);if(i===LAST(D))last=['I',v];continue}
-  j=m.c.findIndex(x=>x[0]===id);if(j>=0){const c=m.c[j];if(!ALLOC(c[1])){D.L[i]=r2(D.L[i]-c[4]);if(i===LAST(D))last=['L',c[4]]}m.c.splice(j,1)}}
- if(last)for(let i=N(D);i<D.L.length;i++)D[last[0]][i]=r2(D[last[0]][i]-last[1])}
+ for(let i=from;i<N(D);i++){const m=D.months[i];let j=m.e.findIndex(x=>x[0]===id);if(j>=0){const v=m.e[j][3];D.I[i]=subE(D.I[i],v);m.e.splice(j,1);if(i===LAST(D))last=['I',v];continue}
+  j=m.c.findIndex(x=>x[0]===id);if(j>=0){const c=m.c[j];if(!ALLOC(c[1])){D.L[i]=subE(D.L[i],c[4]);if(i===LAST(D))last=['L',c[4]]}m.c.splice(j,1)}}
+ if(last)for(let i=N(D);i<D.L.length;i++)D[last[0]][i]=subE(D[last[0]][i],last[1])}
 
 async function save(D,msg){if(busy)return;busy=true;
  try{const old=await db.doc('config/plano').get();if(old.exists)await db.doc('config/plano_anterior').set(old.data());
