@@ -8,7 +8,7 @@ import { doc, getDoc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 const FAM = 'yPq2QS6pAIhdwlz47oqUkCdF6r83', FAM2 = 'i9eynLgfRlekBVGxcsF1w9fdBLU2';
 let env, a, b, x, anon;
 before(async () => {
-  env = await initializeTestEnvironment({ projectId: 'demo-familia', firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8085 } });
+  env = await initializeTestEnvironment({ projectId: 'demo-familia', firestore: { rules: readFileSync(process.env.REGRAS || 'firestore.rules', 'utf8'), host: '127.0.0.1', port: 8085 } });
   await env.withSecurityRulesDisabled(async c => {
     const d = c.firestore();
     await setDoc(doc(d, 'historico/h1'), { t: 1, by: 'Pessoa1' });
