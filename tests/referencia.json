@@ -3,63 +3,63 @@
   "precisam": "320,00 €",
   "precisamNum": 320,
   "marcos": "Cartões a zeroOut 2028Meta Brasil (10 000 €)Set 2029Saída da empresaNov 2028Embarque 🇧🇷Dez 2028",
-  "nota": "Durante 24 meses, além do extra que já puseram. Na ida ainda faltam ~4 217,59 € do crédito do carro.",
+  "nota": "Durante 24 meses, além do extra que já puseram. Na ida ainda faltam ~4 217,55 € do crédito do carro.",
   "mistura": "Texto de exemplo+147,20 €Freelance de informática+172,80 €"
  },
  "meta 20000": {
   "precisam": "725,00 €",
   "precisamNum": 725,
   "marcos": "Cartões a zeroOut 2028Meta Brasil (20 000 €)Fev 2031Saída da empresaNov 2028Embarque 🇧🇷Dez 2028",
-  "nota": "Durante 24 meses, além do extra que já puseram. Na ida ainda faltam ~4 217,59 € do crédito do carro.",
+  "nota": "Durante 24 meses, além do extra que já puseram. Na ida ainda faltam ~4 217,55 € do crédito do carro.",
   "mistura": "Texto de exemplo+147,20 €Freelance de informática+200,00 €Entregas de moto ao fim de semana+200,00 €Part-time ao sábado+177,80 €"
  },
  "carro 3000": {
   "precisam": "200,00 €",
   "precisamNum": 200,
   "marcos": "Cartões a zeroOut 2028Meta Brasil (10 000 €)Set 2029Saída da empresaNov 2028Embarque 🇧🇷Dez 2028",
-  "nota": "Durante 24 meses, além do extra que já puseram. O carro não chega para o crédito: faltam 1 217,59 €.",
+  "nota": "Durante 24 meses, além do extra que já puseram. O carro não chega para o crédito: faltam 1 217,55 €.",
   "mistura": "Texto de exemplo+147,20 €Freelance de informática+52,80 €"
  },
  "carro 6000": {
   "precisam": "85,00 €",
   "precisamNum": 85,
   "marcos": "Cartões a zeroOut 2028Meta Brasil (10 000 €)Set 2029Saída da empresaNov 2028Embarque 🇧🇷Dez 2028",
-  "nota": "Durante 24 meses, além do extra que já puseram. O carro deixa 1 782,41 € depois de pagar o crédito.",
+  "nota": "Durante 24 meses, além do extra que já puseram. O carro deixa 1 782,45 € depois de pagar o crédito.",
   "mistura": "Texto de exemplo+85,00 €"
  },
  "moto 2500 + carro 3000": {
   "precisam": "105,00 €",
   "precisamNum": 105,
   "marcos": "Cartões a zeroOut 2028Meta Brasil (10 000 €)Set 2029Saída da empresaNov 2028Embarque 🇧🇷Dez 2028",
-  "nota": "Durante 24 meses, além do extra que já puseram. O carro não chega para o crédito: faltam 1 217,59 €.",
+  "nota": "Durante 24 meses, além do extra que já puseram. O carro não chega para o crédito: faltam 1 217,55 €.",
   "mistura": "Texto de exemplo+105,00 €"
  },
  "abono do Théo": {
   "precisam": "175,00 €",
   "precisamNum": 175,
   "marcos": "Cartões a zeroMai 2028Meta Brasil (10 000 €)Nov 2028Saída da empresaNov 2028Embarque 🇧🇷Dez 2028",
-  "nota": "Durante 24 meses, além do extra que já puseram. Na ida ainda faltam ~4 217,59 € do crédito do carro.",
+  "nota": "Durante 24 meses, além do extra que já puseram. Na ida ainda faltam ~4 217,55 € do crédito do carro.",
   "mistura": "Freelance de informática+175,00 €"
  },
  "ordenado real da Raquel": {
   "precisam": "180,00 €",
   "precisamNum": 180,
   "marcos": "Cartões a zeroJun 2028Meta Brasil (10 000 €)Nov 2028Saída da empresaNov 2028Embarque 🇧🇷Dez 2028",
-  "nota": "Durante 24 meses, além do extra que já puseram. Na ida ainda faltam ~4 217,59 € do crédito do carro.",
+  "nota": "Durante 24 meses, além do extra que já puseram. Na ida ainda faltam ~4 217,55 € do crédito do carro.",
   "mistura": "Texto de exemplo+147,20 €Freelance de informática+32,80 €"
  },
  "extra 300 por mês": {
   "precisam": "20,00 €",
   "precisamNum": 20,
   "marcos": "Cartões a zeroJan 2028Meta Brasil (10 000 €)Nov 2028Saída da empresaNov 2028Embarque 🇧🇷Dez 2028",
-  "nota": "Durante 24 meses, além do extra que já puseram. Na ida ainda faltam ~4 217,59 € do crédito do carro.",
+  "nota": "Durante 24 meses, além do extra que já puseram. Na ida ainda faltam ~4 217,55 € do crédito do carro.",
   "mistura": "Texto de exemplo+20,00 €"
  },
  "tudo junto": {
   "precisam": "0,00 €",
   "precisamNum": 0,
   "marcos": "Cartões a zeroOut 2027Meta Brasil (20 000 €)Nov 2028Saída da empresaNov 2028Embarque 🇧🇷Dez 2028",
-  "nota": "Durante 24 meses, além do extra que já puseram. O carro não chega para o crédito: faltam 1 217,59 €.",
+  "nota": "Durante 24 meses, além do extra que já puseram. O carro não chega para o crédito: faltam 1 217,55 €.",
   "mistura": "Já chegam lá. Mantenham o plano. ✓"
  },
  "totais do mês": {
