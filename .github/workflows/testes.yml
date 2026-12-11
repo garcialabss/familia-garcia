@@ -17,3 +17,4 @@ jobs:
       - run: python3 -m http.server 8080 >/dev/null 2>&1 &
       - run: sleep 1 && node tests/smoke.mjs
       - run: node tests/calculos.mjs
+      - run: node tests/modelo.mjs

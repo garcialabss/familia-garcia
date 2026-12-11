@@ -2,7 +2,7 @@ name: Testes das regras do Firestore
 on:
   push:
     branches: [main]
-    paths: ['firestore.rules', 'firebase.regras.json', 'tests/regras.test.mjs', '.github/workflows/regras.yml']
+    paths: ['firestore.rules', 'firestore.novo.rules', 'firebase.regras.json', 'tests/regras.test.mjs', 'tests/regras-novo.test.mjs', '.github/workflows/regras.yml']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -22,3 +22,5 @@ jobs:
           java-version: 21
       - run: npm i --no-save firebase-tools@13 @firebase/rules-unit-testing@3 firebase@10
       - run: npx firebase emulators:exec --config firebase.regras.json --only firestore --project demo-familia "node --test tests/regras.test.mjs"
+      # regras novas do roadmap #7 (ainda não publicadas): têm de passar os testes atuais e os das coleções novas
+      - run: npx firebase emulators:exec --config firebase.regras.json --only firestore --project demo-familia "REGRAS=firestore.novo.rules node --test tests/regras.test.mjs && node --test tests/regras-novo.test.mjs"
