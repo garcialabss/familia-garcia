@@ -36,13 +36,14 @@ Notas de desenho:
 ## Passos
 1. ✅ Cópia de segurança pela app.
 2. ✅ Camada de repositórios + gravação dupla (publicado, interruptor desligado).
-3. ⏸ **Precisa de autorização do dono:**
-   - publicar as regras de `firestore.novo.rules` na consola do Firebase (e copiá-las para `firestore.rules`);
-   - correr a migração: na app aberta, consola do navegador → `await __REPO.migrar()` (simulação, só conta) e depois
-     `await __REPO.migrar({simular:false})`; confirmar com `await __REPO.verificar()` → `{ok:true}`.
-     A migração é idempotente: lê só o formato antigo e escreve sempre o mesmo resultado.
-4. ⏸ **Precisa de autorização do dono:** ligar a leitura nova com `await __REPO.ligarLeituraNova()`
-   (volta a migrar, verifica e só então põe `lerNovo=true`).
+3. ✅ Regras publicadas na consola a 11/12/2026 (autorizado pelo dono); `firestore.rules` atualizado igual.
+   Migração feita com `__REPO.migrar({simular:false})`: 58 documentos (plano geral, 24 meses, 8 dívidas, 25 metas);
+   `__REPO.verificar()` → `{ok:true}`; repetir a simulação dá 0 diferenças. Cópia antes: `copias/2026-12-11-22-03`.
+4. ✅ Leitura nova ligada com `__REPO.ligarLeituraNova()` (`config/app.lerNovo=true`). A app mostra exatamente o mesmo
+   que a ler o formato antigo. A gravação continua dupla: o formato antigo é mantido para as funções (lembretes)
+   e para poder voltar atrás.
+
+Para depois: passar as funções (lembretes) a ler o formato novo e só então deixar de gravar o antigo.
 
 ## Voltar atrás
 - Leitura: `await __REPO.desligarLeituraNova()` (a app volta a ler o formato antigo, que nunca deixou de ser gravado).
