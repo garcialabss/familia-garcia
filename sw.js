@@ -1,5 +1,5 @@
 // Família Garcia: guarda a app para abrir sem rede (rede primeiro, cache se falhar) e mostra os lembretes.
-const V='fg-v4';
+const V='fg-v5';
 const SHELL=['./','index.html','config.js','app.js','editor.js','extras.js','bg.js','logo.js','icons.js','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).catch(()=>{}));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))));self.clients.claim()});
