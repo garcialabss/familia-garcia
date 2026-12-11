@@ -100,7 +100,8 @@ await step('coleções novas permitidas: grava em paralelo, migra e verifica', a
     out.app = S['config/app'];
     // ajuste do plano: config/plano + espelho
     const D2 = JSON.parse(JSON.stringify(window.__D)); D2.months[1].c[0][4] = 123.45;
-    await window.__DB.doc('config/plano').set({ json: JSON.stringify(D2), em: Date.now() }); await R.espelharPlano(window.__D, D2);
+    // mantém o 'em' para a app não recarregar (é o que faz quando o outro telemóvel muda o plano)
+    await window.__DB.doc('config/plano').set({ ...S['config/plano'], json: JSON.stringify(D2) }); await R.espelharPlano(window.__D, D2);
     out.ver2 = await R.verificar();
     return out;
   });
