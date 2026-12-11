@@ -45,7 +45,7 @@ const g=$;const show=id=>{['g-load','g-cfg','g-login','g-name','g-imp'].forEach(
 if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{}));const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}})}
 const C=window.FIREBASE_CONFIG||{};
 if(!C.apiKey||/COLE/.test(C.apiKey)||typeof firebase==='undefined'){show('g-cfg');return}
-firebase.initializeApp(C);const auth=firebase.auth(),db=firebase.firestore();
+firebase.initializeApp(C);try{if(firebase.appCheck)firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider('6Lf2SkUuAAAAAO5O1g3nm5tG5K5n_3TRYM5WNDEh'),true)}catch(e){console.warn('App Check',e)}const auth=firebase.auth(),db=firebase.firestore();
 db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
 const ERR={'auth/invalid-credential':'Email ou palavra-passe errados.','auth/wrong-password':'Email ou palavra-passe errados.','auth/user-not-found':'Email ou palavra-passe errados.','auth/too-many-requests':'Muitas tentativas. Espere uns minutos.','auth/network-request-failed':'Sem internet. Tente de novo.','auth/invalid-email':'Email inválido.'};
 g('g-login').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.gb');b.disabled=true;g('lerr').textContent='';try{await auth.signInWithEmailAndPassword(g('le').value.trim(),g('lp').value)}catch(x){g('lerr').textContent=ERR[x.code]||'Não deu para entrar ('+x.code+').'}b.disabled=false};
