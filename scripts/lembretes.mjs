@@ -1,11 +1,10 @@
 // Envia os lembretes da app Família Garcia (corre no GitHub a cada 15 minutos).
 // - às 9h (Lisboa): contas que vencem daqui a 2 dias ou hoje; no dia 1, o resumo do mês
 // - a qualquer hora: avisa quando o outro paga ou lança alguma coisa
-// Precisa do segredo FIREBASE_SA (chave da conta de serviço do Firebase). Sem ele, não faz nada.
+// No GitHub autentica-se sem chave (Workload Identity); em último caso aceita o segredo FIREBASE_SA.
 import admin from 'firebase-admin';
 const SA = process.env.FIREBASE_SA;
-if (!SA) { console.log('Sem o segredo FIREBASE_SA: nada a fazer.'); process.exit(0) }
-admin.initializeApp({ credential: admin.credential.cert(JSON.parse(SA)) });
+admin.initializeApp(SA ? { credential: admin.credential.cert(JSON.parse(SA)) } : { credential: admin.credential.applicationDefault(), projectId: 'familia-garcia-9fc6a' });
 const db = admin.firestore(), fcm = admin.messaging();
 const URL_APP = 'https://garcialabss.github.io/familia-garcia/';
 const fmt = v => (Math.round((+v || 0) * 100) / 100).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
