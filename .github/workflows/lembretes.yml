@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  id-token: write
 concurrency: lembretes
 jobs:
   enviar:
@@ -16,6 +17,8 @@ jobs:
         with:
           node-version: 22
       - run: npm i --no-save firebase-admin@12
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/268642610554/locations/global/workloadIdentityPools/github/providers/repo
+          service_account: firebase-adminsdk-fbsvc@familia-garcia-9fc6a.iam.gserviceaccount.com
       - run: node scripts/lembretes.mjs
-        env:
-          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}

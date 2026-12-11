@@ -5,6 +5,9 @@ on:
     paths: ['functions/**', 'firebase.json']
   workflow_dispatch:
 concurrency: funcoes
+permissions:
+  contents: read
+  id-token: write
 jobs:
   publicar:
     runs-on: ubuntu-latest
@@ -15,12 +18,9 @@ jobs:
         with:
           node-version: 20
       - run: cd functions && npm install --no-audit --no-fund
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/268642610554/locations/global/workloadIdentityPools/github/providers/repo
+          service_account: firebase-adminsdk-fbsvc@familia-garcia-9fc6a.iam.gserviceaccount.com
       - name: Publicar
-        env:
-          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
-        run: |
-          if [ -z "$FIREBASE_SA" ]; then echo "Sem o segredo FIREBASE_SA"; exit 1; fi
-          echo "$FIREBASE_SA" > "$RUNNER_TEMP/sa.json"
-          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
-          npx -y firebase-tools@13 deploy --only functions --project familia-garcia-9fc6a --force --non-interactive
-          rm -f "$RUNNER_TEMP/sa.json"
+        run: npx -y firebase-tools@13 deploy --only functions --project familia-garcia-9fc6a --force --non-interactive
