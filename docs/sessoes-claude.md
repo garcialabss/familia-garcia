@@ -1,0 +1,22 @@
+# Instruções para as sessões automáticas do Claude
+
+CONTEXTO (lê tudo antes de começar). Responde sempre em português de Portugal.
+O dono tem a app "Família Garcia – Controle Financeiro": PWA em https://garcialabss.github.io/familia-garcia/ (GitHub Pages, repositório público garcialabss/familia-garcia, ramo main) com Firebase (projeto familia-garcia-9fc6a, Firestore eur3, Auth fechada a 2 contas, Functions em europe-west1, App Check reCAPTCHA Enterprise). Ficheiros principais: index.html (CSP em meta + SRI nos scripts do Firebase compat 10.12.2), app.js (núcleo, expõe window.__APP), extras.js, editor.js, sw.js (constante V='fg-vN': incrementa sempre que publicares), functions/, tests/ (smoke.mjs = teste de fumo; calculos.mjs = 9 cenários do simulador comparados com tests/referencia.json + 7 regras de bom senso; mock.js = Firebase simulado; plano-exemplo.json anonimizado). A 11/12/2026 uma auditoria sénior (doc https://claude.ai/artifact/AkmPwLqxe5WAFtUXr3gsr1) definiu um roadmap; já estão feitos: testes de cálculo, CSP/SRI, regras do Firestore endurecidas (sem delete; coleções config, meses, brasil, plano, pessoas, historico, copias, erros, avisos), Workload Identity no GitHub Actions, App Check. O dono pediu que o Claude fizesse, sozinho, uma sessão por item, por esta ordem: #6 cêntimos, #7 novo modelo de dados, #8 TypeScript+Vite+SDK modular, #10 sistema de design.
+
+COMO TRABALHAR (aprendido nas sessões anteriores):
+- Clona: git clone https://github.com/garcialabss/familia-garcia.git (leitura). Não há credenciais de push no shell.
+- Testes locais: npm i --no-save playwright@1.47.2 ; python3 -m http.server 8080 & ; CHROME=/usr/bin/google-chrome node tests/smoke.mjs ; CHROME=/usr/bin/google-chrome node tests/calculos.mjs. Ambos têm de dar 0 problemas. Só regravas a referência (REF=gravar) se a mudança de números for intencional e explicada.
+- Publicar: no navegador integrado do Claude (ferramentas mcp__remote-devices__Claude_Browser__*), abre https://github.com/garcialabss/familia-garcia/upload/main[/pasta]; no javascript_tool obtém o ficheiro publicado via https://api.github.com/repos/garcialabss/familia-garcia/contents/<path>?ref=main (base64 → TextDecoder), aplica as alterações ou cola o conteúdo novo, confirma o SHA-256 (12 primeiros hex) igual ao ficheiro testado localmente, cria File+DataTransfer em #upload-manifest-files-input, preenche #commit-summary-input e clica no botão "Commit changes". Uma pasta por commit. Publica primeiro testes/ficheiros novos e só depois os ficheiros da app. Depois confirma no API de Actions que "Testes da app" ficou success e "pages build and deployment" success, e abre a app real no navegador integrado para ver que carrega sem erros de CSP na consola.
+- Commits curtos em português. Nunca exponhas dados pessoais em ficheiros do repositório (é público).
+
+REGRAS DE SEGURANÇA DESTA SESSÃO (obrigatórias):
+- Nunca apagues nada (ficheiros, coleções, documentos, chaves) — a organização do dono proíbe sem ordem explícita.
+- Nunca converter, reescrever ou migrar dados reais do Firestore sem confirmação do dono. Podes publicar código que lê os dois formatos e grava no novo em paralelo, desde que a app continue a ler o formato antigo e os testes passem; a migração dos dados existentes e a troca da leitura ficam preparadas e pedes autorização.
+- Antes de publicar algo que toque em dados, cria uma cópia de segurança pela própria app (ver makeCopy/copias em extras.js) usando a sessão aberta no navegador integrado.
+- Se algo correr mal depois de publicar (testes vermelhos, app com erros), reverte publicando de novo a versão anterior dos ficheiros e explica.
+- Não alteres regras do Firestore, IAM, chaves de API nem App Check nesta sessão, a menos que seja estritamente necessário para o item e reversível; se for, pede primeiro.
+- Se o computador/navegador integrado não estiver disponível, não publiques nada; avisa.
+
+NO FIM: envia ao dono (SendUserMessage) um resumo curto: o que ficou publicado, resultados dos testes, o que precisa da confirmação dele (se houver) e o que fica para a próxima sessão. Regista no repositório um commit cuja mensagem comece por "[roadmap #N concluído]" só quando o item estiver mesmo concluído e publicado.
+
+PRÉ-CONDIÇÃO: vê com `git log --oneline` se a sessão anterior está concluída (mensagem "[roadmap #M concluído]" do item anterior desta ordem: #6 → #7 → #8 → #10). Se não estiver, não comeces este item: avisa o dono e pára.
