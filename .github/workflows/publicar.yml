@@ -1,0 +1,56 @@
+name: Publicar a app (GitHub Pages)
+# Roadmap #8. O GitHub Pages publica a partir daqui (Settings → Pages → Source: GitHub Actions).
+# Só publica se o lint, os tipos, os testes Vitest, o SRI e os testes Playwright do build passarem.
+# FASE 1 (agora): a raiz continua a ser a app antiga (os mesmos ficheiros que o ramo main servia)
+#                 e o build do Vite fica em /previa/ para ser validado com o Firebase real.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Lint, tipos, testes Vitest (cobertura) e build
+        run: npm run ci
+      - name: SRI do build
+        run: node scripts/verificar-sri.mjs dist
+      - name: Testes Playwright contra o build
+        run: |
+          (cd dist && python3 -m http.server 8080 >/dev/null 2>&1 &)
+          sleep 1
+          node tests/smoke.mjs
+          node tests/calculos.mjs
+          node tests/modelo.mjs
+      - name: Montar o site (fase 1)
+        run: |
+          mkdir _site
+          rsync -a --exclude .git --exclude .github --exclude node_modules --exclude dist --exclude _site ./ _site/
+          cp -r dist _site/previa
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  publicar:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
