@@ -1,12 +1,18 @@
 name: Publicar a app (GitHub Pages)
 # Roadmap #8. O GitHub Pages publica a partir daqui (Settings → Pages → Source: GitHub Actions).
 # Só publica se o lint, os tipos, os testes Vitest, o SRI e os testes Playwright do build passarem.
-# FASE 1 (agora): a raiz continua a ser a app antiga (os mesmos ficheiros que o ramo main servia)
-#                 e o build do Vite fica em /previa/ para ser validado com o Firebase real.
+# A raiz do site é o build do Vite (dist/). Para voltar à app antiga sem mexer em código:
+# Actions → "Publicar a app" → Run workflow → versao: antiga (publica os ficheiros da raiz, como o ramo main fazia).
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      versao:
+        description: 'build (normal) ou antiga (regresso de emergência à app de antes do roadmap #8)'
+        type: choice
+        options: [build, antiga]
+        default: build
 permissions:
   contents: read
   pages: write
@@ -36,12 +42,17 @@ jobs:
           node tests/smoke.mjs
           node tests/calculos.mjs
           node tests/modelo.mjs
-      - name: Montar o site (fase 1)
+      - name: Montar o site
         run: |
           mkdir _site
-          rsync -a --exclude .git --exclude .github --exclude node_modules --exclude dist --exclude _site ./ _site/
-          cp -r dist _site/previa
+          if [ "${{ inputs.versao }}" = "antiga" ]; then
+            echo "A publicar a app ANTIGA (regresso de emergência)"
+            rsync -a --exclude .git --exclude .github --exclude node_modules --exclude dist --exclude _site ./ _site/
+          else
+            cp -r dist/. _site/
+          fi
           touch _site/.nojekyll
+          ls -la _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
