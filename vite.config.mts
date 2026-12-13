@@ -10,7 +10,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vitest/config';
 
-const ESTATICOS = ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'manifest.webmanifest'];
+const ESTATICOS = ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'manifest.webmanifest', 'arranque-guarda.js'];
 const SCRIPTS_ANTIGOS = /[ \t]*<script src="(https:\/\/www\.gstatic\.com\/firebasejs\/[^"]+|(config|bg|logo|icons|dinheiro|repositorios|app|editor|extras)\.js)"[^>]*><\/script>\r?\n?/g;
 
 const ficheiros = (d: string): string[] =>

@@ -1,4 +1,5 @@
 // Família Garcia v2: entrada, PIN e app.
+window.__arrancou=true; /* para a guarda do arranque (arranque-guarda.js) saber que a app começou a correr */
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
@@ -22,7 +23,11 @@ const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 function confetti(){if(RM)return;const c=$('fx'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;const P=[...Array(130)].map(()=>({x:innerWidth/2,y:innerHeight/2.6,vx:(Math.random()-.5)*13,vy:Math.random()*-13-4,r:Math.random()*6+3,c:['#21c77a','#3d7bff','#ffb547','#ff5a5f','#a78bfa','#ffd54a'][Math.random()*6|0],a:Math.random()*6}));let n=0;const f=()=>{x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.a+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r/2,-p.r/2,p.r,p.r*.6);x.restore()});if(++n<120)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height)};f()}
 
 // ---------- tema e olho ----------
-document.documentElement.dataset.theme=LS.get('fg_theme','dark');
+// tema: automático (segue o telemóvel) por omissão, ou claro/escuro escolhido nos Ajustes (roadmap #10)
+const mqClaro=matchMedia('(prefers-color-scheme: light)');
+function aplicarTema(){const t=LS.get('fg_theme','auto'),r=t==='light'||t==='dark'?t:(mqClaro.matches?'light':'dark');document.documentElement.dataset.theme=r;
+ document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=r==='light'?'#eef2f9':'#070b14')}
+aplicarTema();try{mqClaro.addEventListener('change',aplicarTema)}catch(e){}
 const setEye=()=>{const h=LS.get('fg_hide','0')==='1';document.body.classList.toggle('hide',h);$('eye').innerHTML=`<svg><use href="#i-${h?'eyeoff':'eye'}"/></svg>`};
 $('eye').onclick=()=>{LS.set('fg_hide',LS.get('fg_hide','0')==='1'?'0':'1');setEye();buzz(8)};setEye();
 
@@ -288,18 +293,18 @@ function newSheet(t0){let t=t0;
  $('nx').onclick=close;$('nf').onsubmit=e=>{e.preventDefault();const k=M[cur].k;st(k).x.push({id:Date.now().toString(36),t,n:$('nn').value.trim(),v:eur2($('nv').value),c:t==='c'?$('nc').value:'Entradas',w:$('nw').value,ok:$('nok').checked,by:ME,ts:Date.now()});save(k);close();all();buzz(15);toast(t==='e'?'Ganho lançado ✓':'Despesa lançada ✓')}}
 
 // ---------- ajustes ----------
-$('gear').onclick=()=>{const hasPin=!!LS.get(lockKey(ME),''),th=document.documentElement.dataset.theme;
+$('gear').onclick=()=>{const hasPin=!!LS.get(lockKey(ME),''),th=LS.get('fg_theme','auto'),TEMA={auto:'automático',light:'claro',dark:'escuro'},thN=th==='auto'?'light':th==='light'?'dark':'auto';
  openSheet(`<h3>Ajustes</h3><div class="mut">Sessão: ${esc(myName)}</div>
  <div style="display:grid;gap:8px;margin-top:14px">
   <button class="b bl" id="aPlan">Ajustes do plano (valores, despesas…)</button>
   <button class="b o" id="aPin">${hasPin?'Tirar o bloqueio com PIN':'Bloquear a app com PIN'}</button>
   <div id="aMore" style="display:contents"></div>
-  <button class="b o" id="aTheme">Tema ${th==='dark'?'claro':'escuro'}</button>
+  <button class="b o" id="aTheme">Tema: ${TEMA[th]||'automático'} → ${TEMA[thN]}</button>
   
   <button class="b x" id="aOut">Sair da conta</button>
  </div>`);
  $('aPlan').onclick=()=>{close();setTimeout(()=>window.openPlanEditor&&window.openPlanEditor(),320)};
- $('aTheme').onclick=()=>{const n=th==='dark'?'light':'dark';document.documentElement.dataset.theme=n;LS.set('fg_theme',n);close()};
+ $('aTheme').onclick=()=>{LS.set('fg_theme',thN);aplicarTema();close();toast('Tema '+TEMA[thN])};
  $('aOut').onclick=out;window.__settingsMore&&window.__settingsMore($('aMore'));
  $('aPin').onclick=()=>{close();if(hasPin){LS.del(lockKey(ME));toast('Bloqueio com PIN desligado');return}
   let first='';askPin('Escolha um PIN de 4 números',async v=>{if(!first){first=v;setTimeout(()=>askPin('Repita o PIN',async v2=>{if(v2!==first){toast('Os PIN não coincidem');first='';return true}LS.set(lockKey(ME),await hash(v2+ME));toast('PIN ativado neste telemóvel 🔒');return true}),150);return true}return true})}};
