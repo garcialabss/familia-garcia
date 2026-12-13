@@ -43,6 +43,24 @@ jobs:
           node tests/calculos.mjs
           node tests/modelo.mjs
           node tests/arranque.mjs
+      - name: Prévia em /previa/ (ramo design-10, se existir; só entra se passar nos mesmos testes)
+        run: |
+          if git ls-remote --exit-code --heads origin design-10 >/dev/null; then
+            git fetch --depth=1 origin design-10
+            git worktree add ../previa FETCH_HEAD
+            cd ../previa
+            npm install --no-audit --no-fund
+            npm run ci
+            node scripts/verificar-sri.mjs dist
+            pkill -f "http.server 8080" || true
+            sleep 1
+            (cd dist && python3 -m http.server 8080 >/dev/null 2>&1 &)
+            sleep 1
+            for t in smoke calculos modelo arranque a11y; do if [ -f tests/$t.mjs ]; then node tests/$t.mjs; fi; done
+            echo "PREVIA=1" >> "$GITHUB_ENV"
+          else
+            echo "sem ramo design-10: sem prévia"
+          fi
       - name: Montar o site
         run: |
           mkdir _site
@@ -52,6 +70,7 @@ jobs:
           else
             cp -r dist/. _site/
           fi
+          if [ "$PREVIA" = "1" ]; then cp -r ../previa/dist _site/previa; fi
           touch _site/.nojekyll
           ls -la _site
       - uses: actions/upload-pages-artifact@v3
