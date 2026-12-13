@@ -42,6 +42,7 @@ jobs:
           node tests/smoke.mjs
           node tests/calculos.mjs
           node tests/modelo.mjs
+          node tests/arranque.mjs
       - name: Montar o site
         run: |
           mkdir _site
