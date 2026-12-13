@@ -100,7 +100,7 @@ const st=document.createElement('style');st.textContent=`
 .xic::after{content:"";position:absolute;width:70%;height:70%;right:-28%;bottom:-28%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.18),transparent 70%)}
 .xic svg{position:relative;z-index:1;color:#fff;--f:rgba(255,255,255,.24);filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.28))}
 .mvi{position:relative;display:inline-block;width:36px;height:36px}
-.mvi .who{position:absolute;right:-5px;bottom:-5px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;font-style:normal;color:#fff;border:2px solid var(--card);z-index:2}
+.mvi .who{position:absolute;right:-5px;bottom:-5px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:calc(10*var(--px));font-weight:700;font-style:normal;color:#fff;border:2px solid var(--card);z-index:2}
 .dt{display:flex;gap:10px;align-items:center}
 .dic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:none;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.3);backdrop-filter:blur(6px)}
 .dic svg{width:21px;height:21px;color:#fff;--f:rgba(255,255,255,.22)}
