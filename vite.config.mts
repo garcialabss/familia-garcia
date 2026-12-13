@@ -82,6 +82,8 @@ export default defineConfig({
         entryFileNames: 'assets/[name]-[hash].js',
         chunkFileNames: 'assets/[name]-[hash].js',
         assetFileNames: 'assets/[name]-[hash][extname]',
+        // o Firebase (~90% do código) fica num ficheiro à parte: quando só a app muda, o telemóvel não o volta a descarregar
+        manualChunks: (id: string) => (/node_modules[\\/](@firebase|firebase)[\\/]/.test(id) ? 'firebase' : undefined),
       },
     },
   },
