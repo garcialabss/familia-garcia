@@ -1,0 +1,31 @@
+name: TypeScript (lint, tipos, testes, build)
+# Roadmap #8, fase de preparação: valida o código novo em src/ e faz o build com o Vite.
+# NÃO publica nada: a app publicada continua a ser a da raiz do repositório (GitHub Pages a partir do ramo main).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # sem package-lock.json por agora (versões diretas fixas no package.json); o lockfile entra na troca
+      - run: npm install --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Tipos (tsc strict)
+        run: npm run tsc
+      - name: Testes Vitest do domain/ (cobertura mínima 95%)
+        run: npm run cobertura
+      - name: Build (Vite, ficheiros com hash)
+        run: npm run build
+      - name: Ficheiros gerados
+        run: ls -la dist/assets && cat dist/.vite/manifest.json
