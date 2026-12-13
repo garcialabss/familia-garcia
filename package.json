@@ -1,0 +1,23 @@
+{
+  "name": "familia-garcia",
+  "private": true,
+  "description": "Família Garcia – Controle Financeiro (roadmap #8: TypeScript + Vite; a app publicada continua a ser a da raiz)",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "lint": "eslint src tests/unit",
+    "tsc": "tsc --noEmit",
+    "test": "vitest run",
+    "cobertura": "vitest run --coverage",
+    "build": "vite build",
+    "ci": "npm run lint && npm run tsc && npm run cobertura && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.6",
+    "@vitest/coverage-v8": "5.1.1",
+    "eslint": "10.14.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.73.0",
+    "vite": "8.3.8",
+    "vitest": "5.1.1"
+  }
+}
