@@ -16,6 +16,7 @@ await pg.route('**/index.html', async r => { const res = await r.fetch(); r.fulf
 await pg.route('https://www.gstatic.com/**', r => r.fulfill({ body: r.request().url().includes('app-compat') ? MOCK : '', contentType: 'application/javascript' }));
 await pg.route('**/config.js', r => r.fulfill({ body: 'window.FIREBASE_CONFIG={apiKey:"teste"}', contentType: 'application/javascript' }));
 await pg.route(/fonts\.|frankfurter/, r => r.fulfill({ body: r.request().url().includes('frankfurter') ? '{"rates":{"BRL":6}}' : '', contentType: 'text/plain' }));
+await pg.addInitScript(MOCK); // no build do Vite não há pedido ao gstatic: o Firebase simulado entra antes da app
 await pg.goto(BASE + 'index.html');
 await step('entrar', async () => { await pg.fill('#le', 'a@b.pt'); await pg.fill('#lp', 'certa'); await pg.click('#g-login .gb'); await pg.waitForTimeout(400) });
 await step('carregar o plano', async () => { await pg.setInputFiles('#ifile', new URL('./plano-exemplo.json', import.meta.url).pathname); await pg.waitForTimeout(500) });

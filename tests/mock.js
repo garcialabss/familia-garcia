@@ -1,4 +1,5 @@
-(function(){const store=window.__mockInicial?JSON.parse(JSON.stringify(window.__mockInicial)):{},subs=[];let user=null,authCb=null;
+(function(){if(window.__mockStore)return;// já instalado (por addInitScript e pelo pedido ao gstatic)
+const store=window.__mockInicial?JSON.parse(JSON.stringify(window.__mockInicial)):{},subs=[];let user=null,authCb=null;
 const cl=v=>JSON.parse(JSON.stringify(v));
 // valores especiais (serverTimestamp, delete) e FieldPath, como no SDK verdadeiro
 const TS={__ts:1},DEL={__del:1};function FieldPath(...s){this.s=s}

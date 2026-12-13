@@ -52,6 +52,7 @@ const b = await chromium.launch(process.env.CHROME ? { executablePath: process.e
 async function abrir(init) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
   if (init) await ctx.addInitScript(init.s, init.a);
+  await ctx.addInitScript(MOCK); // no build do Vite não há pedido ao gstatic: o Firebase simulado entra antes da app
   const pg = await ctx.newPage(); const perr = [];
   pg.on('pageerror', e => perr.push('erro na página: ' + e.message));
   pg.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) perr.push('CSP: ' + m.text()) });
