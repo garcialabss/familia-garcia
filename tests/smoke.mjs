@@ -20,7 +20,8 @@ await pg.goto(BASE + 'index.html');
 await step('entrar', async () => { await pg.fill('#le', 'a@b.pt'); await pg.fill('#lp', 'certa'); await pg.click('#g-login .gb'); await pg.waitForTimeout(400) });
 await step('carregar o plano', async () => { await pg.setInputFiles('#ifile', new URL('./plano-exemplo.json', import.meta.url).pathname); await pg.waitForTimeout(500) });
 await step('escolher o nome', async () => { await pg.click('#nwho button'); await pg.click('#g-name .gb'); await pg.waitForSelector('#app:not([hidden])', { timeout: 5000 }); await pg.waitForTimeout(1500) });
-await step('novidades', async () => { if (await pg.isVisible('#nvOk')) await pg.click('#nvOk'); await pg.waitForTimeout(300) });
+// a app abre "O que há de novo" ~1,2 s depois de arrancar: espera por ela (até 4 s) e fecha-a, senão tapa os botões num computador lento
+await step('novidades', async () => { await pg.locator('#nvOk').click({ timeout: 4000 }).catch(() => {}); await pg.waitForFunction(() => !document.getElementById('sh')?.classList.contains('on'), null, { timeout: 4000 }) });
 await step('pagar uma conta', async () => { await pg.click('#next4 .row'); await pg.click('#sOk'); await pg.waitForTimeout(500); if (!(await pg.$('#hPc')).textContent) throw new Error('sem percentagem') });
 await step('lançar despesa', async () => { await pg.click('#qOut'); await pg.fill('#nn', 'Teste'); await pg.fill('#nv', '9.99'); await pg.click('#nf .bl'); await pg.waitForTimeout(500) });
 for (const v of ['contas', 'dividas', 'brasil', 'inicio']) await step('ecrã ' + v, async () => { await pg.click(`.nav [data-v=${v}]`); await pg.waitForTimeout(500); if (!(await pg.isVisible('#v-' + v))) throw new Error('não abriu') });

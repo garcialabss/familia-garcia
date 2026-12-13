@@ -24,7 +24,8 @@ await pg.goto(BASE + 'index.html');
 await pg.fill('#le', 'a@b.pt'); await pg.fill('#lp', 'certa'); await pg.click('#g-login .gb'); await pg.waitForTimeout(400);
 await pg.setInputFiles('#ifile', new URL('./plano-exemplo.json', import.meta.url).pathname); await pg.waitForTimeout(500);
 await pg.click('#nwho button'); await pg.click('#g-name .gb'); await pg.waitForSelector('#app:not([hidden])', { timeout: 5000 }); await pg.waitForTimeout(1200);
-if (await pg.isVisible('#nvOk')) await pg.click('#nvOk');
+// a app abre "O que há de novo" ~1,2 s depois de arrancar: espera por ela (até 4 s) e fecha-a, senão tapa os botões num computador lento
+await pg.locator('#nvOk').click({ timeout: 4000 }).catch(() => {}); await pg.waitForFunction(() => !document.getElementById('sh')?.classList.contains('on'), null, { timeout: 4000 });
 await pg.click('.nav [data-v=brasil]'); await pg.waitForTimeout(400);
 
 // corre o simulador com um conjunto de valores e devolve o que aparece no ecrã

@@ -64,7 +64,8 @@ async function abrir(init) {
   if (await pg.isVisible('#g-imp')) { await pg.setInputFiles('#ifile', EX); await pg.waitForTimeout(500) }
   if (await pg.isVisible('#g-name')) { await pg.click('#nwho button'); await pg.click('#g-name .gb') }
   await pg.waitForSelector('#app:not([hidden])', { timeout: 5000 }); await pg.waitForTimeout(1200);
-  if (await pg.isVisible('#nvOk')) { await pg.click('#nvOk'); await pg.waitForTimeout(300) }
+  // a app abre "O que há de novo" ~1,2 s depois de arrancar: espera por ela (até 4 s) e fecha-a, senão tapa os botões num computador lento
+  await pg.locator('#nvOk').click({ timeout: 4000 }).catch(() => {}); await pg.waitForFunction(() => !document.getElementById('sh')?.classList.contains('on'), null, { timeout: 4000 });
   return { ctx, pg, perr };
 }
 async function mexer(pg) {
