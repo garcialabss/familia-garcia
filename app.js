@@ -53,10 +53,34 @@ db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
 const ERR={'auth/invalid-credential':'Email ou palavra-passe errados.','auth/wrong-password':'Email ou palavra-passe errados.','auth/user-not-found':'Email ou palavra-passe errados.','auth/too-many-requests':'Muitas tentativas. Espere uns minutos.','auth/network-request-failed':'Sem internet. Tente de novo.','auth/invalid-email':'Email inválido.'};
 g('g-login').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.gb');b.disabled=true;g('lerr').textContent='';try{await auth.signInWithEmailAndPassword(g('le').value.trim(),g('lp').value)}catch(x){g('lerr').textContent=ERR[x.code]||'Não deu para entrar ('+x.code+').'}b.disabled=false};
 g('lr').onclick=async()=>{const em=g('le').value.trim();if(!em){g('lerr').textContent='Escreva primeiro o seu email.';return}try{await auth.sendPasswordResetEmail(em);g('lerr').textContent='Enviámos um email para mudar a palavra-passe.'}catch(x){g('lerr').textContent=ERR[x.code]||x.code}};
-const out=()=>{if(window.__UID){LS.del(lockKey(window.__UID));LS.del('fg_bio_'+window.__UID)}auth.signOut().then(()=>location.reload())};
+const out=()=>{window.__semInst=true;LS.del('fg_arranque');if(window.__UID){LS.del(lockKey(window.__UID));LS.del('fg_bio_'+window.__UID)}auth.signOut().then(()=>location.reload())};
 window.__logout=out;g('iout').onclick=out;g('logout').onclick=out;$('pinForgot').onclick=out;
 let started=false;
+// ---------- arranque rápido ----------
+// O Firebase só diz quem está ligado depois de confirmar no servidor (1-2 s no telemóvel, e até lá nem a cache do
+// Firestore responde). Por isso a app guarda neste aparelho um instantâneo do último arranque (plano, meses, ações,
+// fundo) e abre logo com ele, depois do PIN. Quando o login é confirmado, os dados frescos substituem o instantâneo;
+// se a sessão já não for válida (ou for outra conta), apaga o instantâneo e volta ao ecrã de entrada.
+const INSTK='fg_arranque';let rapido=null,inst=null;
+// apaga o instantâneo e impede que volte a ser gravado nesta página (senão o 'pagehide' grava-o de novo ao recarregar)
+function apagarInst(){window.__semInst=true;LS.del(INSTK)}
+try{inst=JSON.parse(LS.get(INSTK,'null'))}catch(e){inst=null}
+if(inst&&inst.v===1&&inst.uid&&inst.D&&inst.D.months){rapido=inst.uid;started=true;
+ // só depois de todos os scripts correrem (o extras.js cria partes do ecrã do PIN, ex. o botão da biometria)
+ const quandoPronto=f=>document.readyState==='complete'?setTimeout(f,0):addEventListener('DOMContentLoaded',f,{once:true});
+ quandoPronto(async()=>{try{const R=window.__REPO;if(R&&R.retomar)R.retomar(db,inst.uid,{lerNovo:inst.lerNovo,usandoNovo:inst.novo});
+  window.__D=inst.D;window.__DB=db;window.__ME_NAME=inst.nome||'';window.__UID=inst.uid;window.__INST=inst;
+  g('gate').hidden=true;await lockIfNeeded(inst.uid);g('app').hidden=false;startApp(inst.D,db,inst.uid,inst.nome||'')}
+  catch(x){console.warn('arranque rápido falhou; arranque normal',x&&x.stack);apagarInst();location.reload()}})}
+async function confirmar(u){// login confirmado depois do arranque rápido: confere o plano e o nome com o servidor
+ try{const R=window.__REPO;let ps=await db.doc('config/plano').get();if(!ps.exists)return;let D=JSON.parse(ps.data().json),novo=false,lerNovo=false;
+  if(R){try{await R.iniciar(db,u.uid);lerNovo=R.lerNovo();if(lerNovo){D=await R.lerPlano();novo=true}}catch(x){if(R.retomar)R.retomar(db,u.uid,{lerNovo:inst.lerNovo,usandoNovo:inst.novo});return}}
+  const me=await db.doc('pessoas/'+u.uid).get(),nome=me.exists?me.data().nome:inst.nome;
+  if(JSON.stringify(D)!==JSON.stringify(inst.D)||nome!==inst.nome||novo!==!!inst.novo){LS.set(INSTK,JSON.stringify({...inst,D,nome,novo,lerNovo}));let t=0;try{t=+sessionStorage.getItem('fg_rl')||0}catch(e){}if(Date.now()-t>60000){try{sessionStorage.setItem('fg_rl',String(Date.now()))}catch(e){}location.reload()}}
+ }catch(x){if(x&&x.code==='permission-denied'){apagarInst();location.reload()}}}
+window.__arranque=Object.assign(window.__arranque||{},{rapido:()=>rapido});
 auth.onAuthStateChanged(async u=>{
+ if(rapido){if(!u||u.uid!==rapido){apagarInst();location.reload();return}if(!window.__confirmado){window.__confirmado=true;confirmar(u)}return}
  if(!u){show('g-login');return}if(started)return;show('g-load');
  try{
   let ps=await db.doc('config/plano').get();
@@ -300,7 +324,14 @@ window.__APP={get S(){return S},get FL(){return FL},set FL(v){FL=v},get A(){retu
  M,D,K,DEB,GRP,WHO,db,ME,myName,NAMES,MES,MESL,CC,ORD,calc,fmt,fmt0,st,save,saveF,saveA,all,brasil,openSheet,close,toast,typ,val,paid,hasV,mlabel,debtPaid,esc,buzz,go,setCur};
 // ---------- arranque e tempo real ----------
 document.querySelectorAll('.sk').forEach(e=>e.classList.add('sk'));
+// arranque rápido: mostra já os últimos dados guardados neste aparelho (substituídos quando chegarem os do servidor)
+{const I=window.__INST;if(I&&I.uid===ME){try{S=I.S||{};A=I.A||{};FL=I.FL||[];DIAS=I.DIAS||{};Object.assign(NAMES,I.NAMES||{});$('hSal').classList.remove('sk');$('sync').innerHTML='<span class="live off"></span>A ligar…'}catch(e){}}}
 all();
+// guarda o instantâneo para o próximo arranque (só com dados vindos do servidor)
+let tInst=0;const guardarInst=()=>{if(!ready||window.__semInst)return;try{const R=window.__REPO;LS.set(INSTK,JSON.stringify({v:1,uid:ME,nome:myName,D,novo:NOVO,lerNovo:!!(R&&R.lerNovo&&R.lerNovo()),S,A,FL,DIAS,NAMES,em:Date.now()}))}catch(e){}};
+const agendarInst=()=>{clearTimeout(tInst);tInst=setTimeout(guardarInst,1500)};
+addEventListener('pagehide',guardarInst);document.addEventListener('visibilitychange',()=>{if(document.hidden)guardarInst()});
+(window.__arranque=window.__arranque||{}).guardar=guardarInst;
 db.collection('pessoas').onSnapshot(q=>{q.docs.forEach(d=>NAMES[d.id]=d.data().nome||'alguém');if(ready){inicio();contas()}},()=>{});
 let first=true;
 const NOVO=!!(REPO&&REPO.usandoNovo);// com config/app.lerNovo=true os meses e as ações vêm do modelo novo, com o mesmo formato
@@ -310,7 +341,7 @@ ouvirMeses(q=>{const n={};q.docs.forEach(d=>{const v=d.data();SNAP['meses/'+d.id
   for(const[id,o]of Object.entries(s.i)){const p=old.i[id];if(o.ok&&!(p&&p.ok)&&o.by&&o.by!==ME){const c=m.c.find(c=>c[0]===id),e=m.e.find(e=>e[0]===id);toast(`${NAMES[o.by]||'Alguém'} ${e?'recebeu':'pagou'} ${c?c[2]:e?e[1]:'uma conta'} ✓`);buzz(20);break}}
   s.x.forEach(o=>{if(o.by&&o.by!==ME&&!old.x.find(p=>p.id===o.id))toast(`${NAMES[o.by]||'Alguém'} lançou "${o.n}" · ${fmt(+o.v)}`)})}}
  first=false;S=n;ready=true;document.body.classList.add('ready');$('hSal').classList.remove('sk');
- window.__onData&&window.__onData();$('sync').innerHTML=q.metadata.fromCache?'<span class="live off"></span>Sem rede · sincroniza depois':'<span class="live"></span>Ao vivo · partilhado';all()},
+ if(!q.metadata.fromCache)agendarInst();window.__onData&&window.__onData();$('sync').innerHTML=q.metadata.fromCache?'<span class="live off"></span>Sem rede · sincroniza depois':'<span class="live"></span>Ao vivo · partilhado';all()},
  ()=>{$('sync').innerHTML='<span class="live off"></span>Sem permissão';});
 db.doc('brasil/fundo').onSnapshot(d=>{SNAP['brasil/fundo']=d.exists?JSON.parse(JSON.stringify(d.data())):null;FL=d.exists?(d.data().l||[]).map(o=>({...o})):[];brasil()},()=>{});
 db.doc('config/dias').onSnapshot(d=>{DIAS=d.exists?{...(d.data().d||{})}:{};if(ready){inicio();contas()}},()=>{});

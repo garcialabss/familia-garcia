@@ -83,6 +83,9 @@ async function iniciar(_db,_uid){db=_db;uid=_uid;parado=false;usandoNovo=false;
  try{const s=await espera(db.doc('config/app').get(),4000);if(s&&s!=='tempo'&&s.exists){const v=s.data()||{};cfg={lerNovo:v.lerNovo===true,schemaVersion:+v.schemaVersion||0}}}catch(e){}
  return cfg}
 
+// arranque rápido: retoma o estado guardado do último arranque (sem ir à rede); o login é confirmado depois
+function retomar(_db,_uid,est){db=_db;uid=_uid;parado=false;cfg={lerNovo:!!(est&&est.lerNovo),schemaVersion:cfg.schemaVersion};usandoNovo=!!(est&&est.usandoNovo);return cfg}
+
 // um mês mudou (pagar, desmarcar, lançar, apagar lançamento): grava só os itens que mudaram
 function espelharMes(k,antes,depois){if(!depois)return Promise.resolve(false);
  const A=estadoParaNovo(antes||{i:{},x:[]}),B=estadoParaNovo(depois),data={k,i:{},x:{}},campos=['k'];
@@ -146,7 +149,7 @@ async function ligarLeituraNova(){const m=await migrar({simular:false}),v=await 
  await db.doc('config/app').set({schemaVersion:VERSAO,lerNovo:true,...carimbo()},{merge:true});return{migracao:m,verificacao:v,lerNovo:true}}
 async function desligarLeituraNova(){await db.doc('config/app').set({schemaVersion:VERSAO,lerNovo:false,...carimbo()},{merge:true});return{lerNovo:false}}
 
-g.__REPO=Object.freeze({VERSAO,iniciar,lerNovo:()=>cfg.lerNovo,get usandoNovo(){return usandoNovo},get parado(){return parado},get falhas(){return falhas},
+g.__REPO=Object.freeze({VERSAO,iniciar,retomar,lerNovo:()=>cfg.lerNovo,get usandoNovo(){return usandoNovo},get parado(){return parado},get falhas(){return falhas},
  espelharMes,espelharMesCompleto,espelharAcoes,espelharPlano,lerPlano,ouvirMeses,ouvirAcoes,migrar,verificar,ligarLeituraNova,desligarLeituraNova,
  puro:Object.freeze({planoParaNovo,novoParaPlano,estadoParaNovo,novoParaEstado,acoesDeMetas,feitas,canon,igual,alvoDaMigracao,opsPlano})});
 })(typeof window!=='undefined'?window:globalThis);
