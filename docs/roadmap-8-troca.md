@@ -7,7 +7,9 @@
   - o `index.html` da raiz continua a ser a única fonte da página; no build, os 13 `<script>` antigos (Firebase compat do gstatic + ficheiros .js) dão lugar a um só módulo, `src/main.ts`;
   - os ficheiros saem com hash em `assets/` e com `integrity="sha384-…"` (SRI) nas tags;
   - o `sw.js` é gerado a partir do da raiz, com a lista de ficheiros do build e uma versão (`fg-<hash>`) nova sempre que o conteúdo muda — já não é preciso incrementar à mão para o build;
-  - ícones, manifest e a pasta `v2/` são copiados tal como estão.
+  - ícones, manifest e a pasta `v2/` são copiados tal como estão;
+  - o Firebase vai num ficheiro à parte (`assets/firebase-…js`, pré-carregado) e a app noutro (13/12/2026, por a app abrir mais devagar no telemóvel).
+- **Service worker** (13/12/2026): ficheiros com hash vêm logo da cache (nunca mudam); a página e o resto pedem à rede primeiro, mas ao fim de 3 s usam a cópia guardada. Antes, cada abertura esperava pela rede para a página e para o módulo de 570 KB.
 - **SDK modular**: `src/data/firebase.ts` usa o Firebase **11.10.0** modular (app, auth, firestore com cache persistente multi-aba, app-check, messaging) e expõe-o em `window.firebase` com a mesma forma do compat que a app usava. Por isso o código dos ecrãs não mudou e os testes continuam a usar o Firebase simulado (`tests/mock.js`, injetado com `addInitScript`).
 - **Dinheiro**: no build, `window.__DIN` vem do motor em TypeScript (`src/domain/dinheiro.ts`).
 - **CSP**: a mesma de antes (já não carrega scripts do Firebase do gstatic; `www.gstatic.com`/`www.google.com` continuam permitidos por causa do reCAPTCHA do App Check).
@@ -19,6 +21,5 @@ Actions → "Publicar a app (GitHub Pages)" → **Run workflow** → `versao: an
 ## Ainda por fazer (seguimento)
 - Passar os ecrãs (`app.js`, `extras.js`, `editor.js`, `repositorios.js`, …) para `src/ui` e `src/state` em TypeScript, aos poucos. Hoje são importados tal como estão pelo `src/main.ts`; mexer neles continua a mexer na app.
 - `package-lock.json`: não está no repositório (o upload pelo navegador não aguenta o tamanho); as versões diretas estão fixas no `package.json`. Pôr o lockfile e passar o CI a `npm ci`.
-- Separar o Firebase num ficheiro próprio (o módulo único tem ~570 KB, ~180 KB comprimido) para a cache durar mais entre versões.
 - As actions `checkout`/`setup-node`/`upload-pages-artifact`/`deploy-pages` v4/v3 avisam que usam Node 20: atualizar quando houver versões novas.
 - Quando já não for preciso o regresso de emergência, retirar os scripts antigos do `index.html` e os ficheiros que só servem a versão antiga (só com ordem explícita do dono).
