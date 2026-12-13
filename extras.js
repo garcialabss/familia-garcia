@@ -247,7 +247,7 @@ async function pushSheet(){const ap=A();const V=window.FCM_VAPID;const on=LS.get
  if($('pOff'))$('pOff').onclick=async()=>{try{await ap.db.collection('avisos').doc(ap.ME).set({ativo:false},{merge:true});LS.set('fg_push_'+ap.ME,'0');ap.close();ap.toast('Lembretes desligados neste telemóvel')}catch(e){ap.toast('Sem ligação. Tente de novo.')}}}
 function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const s=document.createElement('script');s.src=src;const I={'firebase-messaging-compat.js':'sha384-XtSlZdmg0Ad5zf0AX4W9TGdm+dGjaNK4KG3lNFjfgbnxkCEuT9ugWXkLExgQTJ+6'}[src.split('/').pop()];if(I){s.integrity=I;s.crossOrigin='anonymous'}s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 async function pushEnable(V){const p=await Notification.requestPermission();if(p!=='granted')throw new Error('negado');
- await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');const reg=await navigator.serviceWorker.ready;
+ if(!firebase.messaging)await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');/* no build do Vite o messaging já vem incluído */const reg=await navigator.serviceWorker.ready;
  return await firebase.messaging().getToken({vapidKey:V,serviceWorkerRegistration:reg})}
 
 // ---------- dias de vencimento (todos de uma vez) ----------

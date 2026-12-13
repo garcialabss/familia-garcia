@@ -9,7 +9,7 @@ const st=document.createElement('style');st.textContent=`
 .card,.lst,.seg,.mbar,.dhero{background:var(--glassc)!important;backdrop-filter:blur(16px) saturate(1.35);-webkit-backdrop-filter:blur(16px) saturate(1.35)}
 .row{background:transparent}.qa span{background:var(--glassc);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}`;
 const put=()=>{document.body.prepend(cv);document.head.appendChild(st);resize();loop()};
-document.readyState==='loading'?addEventListener('DOMContentLoaded',put):put();
+document.readyState==='loading'?addEventListener('DOMContentLoaded',put):queueMicrotask(put);// como módulo (build do Vite) corre já com a página carregada: espera pelo fim deste ficheiro
 
 let W=0,H=0,dpr=1,pct=+(localStorage.getItem('fg_logo_pct')||0),shown=0,mood=1,moodT=1,last=0,run=true,scroll=0,pts=[];
 const isLight=()=>document.documentElement.dataset.theme==='light';
