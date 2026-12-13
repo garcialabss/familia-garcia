@@ -1,10 +1,9 @@
 # src/ — app em TypeScript (roadmap #8)
 
-A app publicada continua a ser a da raiz do repositório (index.html, app.js, …). Esta pasta é para onde ela vai mudar, por camadas:
+A app publicada é o build do Vite (ver `docs/roadmap-8-troca.md`). O ponto de entrada é `src/main.ts`.
 
-- `domain/` — motor de cálculo puro, sem ecrã nem Firebase: dinheiro em cêntimos, totais do mês, dívidas, simulador do Brasil. Já feito, com testes Vitest em `tests/unit/` que dão os mesmos números de `tests/referencia.json`.
-- `data/` — acesso ao Firebase com o SDK modular (v11), no lugar do compat e de `repositorios.js`. Por fazer.
-- `state/` — estado da app (meses, ações, fundo, utilizador) e subscrições em tempo real. Por fazer.
-- `ui/` — ecrãs e componentes (o que hoje está em app.js, extras.js e editor.js). Por fazer.
+- `domain/` — motor de cálculo puro, sem ecrã nem Firebase: dinheiro em cêntimos, totais do mês, dívidas, simulador do Brasil. Testes Vitest em `tests/unit/` (dão os números de `tests/referencia.json`; cobertura ≥95%). No build, `window.__DIN` vem daqui (`ui/dinheiro-global.ts`).
+- `data/` — Firebase com o SDK modular v11 (`firebase.ts`), exposto em `window.firebase` com a forma do compat que os ecrãs usam (`instalar.ts`).
+- `state/` e `ui/` — os ecrãs ainda estão nos ficheiros .js da raiz (app.js, extras.js, editor.js, repositorios.js, …), importados pelo `main.ts`; passam para aqui em TypeScript aos poucos.
 
-Comandos: `npm ci`, depois `npm run lint`, `npm run tsc`, `npm test` (ou `npm run cobertura`) e `npm run build`. O plano da troca está em `docs/roadmap-8-troca.md`.
+Comandos: `npm install`, depois `npm run ci` (lint, tsc, Vitest com cobertura, build) e `node scripts/verificar-sri.mjs`.
