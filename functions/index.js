@@ -1,5 +1,5 @@
 // Família Garcia · lembretes no Firebase
-// - avisoMovimento: assim que alguém paga ou lança alguma coisa, o outro recebe aviso (segundos)
+// - avisoMovimentoNovo: assim que alguém paga ou lança alguma coisa, o outro recebe aviso (segundos)
 // - lembretesDiarios: todos os dias às 9h (Lisboa) avisa das contas que vencem hoje e daqui a 2 dias;
 //   no dia 1, envia o resumo do mês
 // Os dados vêm do formato novo quando config/app.lerNovo = true, com o antigo como reserva (ver dados.js).
@@ -9,7 +9,7 @@ import { setGlobalOptions } from 'firebase-functions/v2';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
-import { usaNovo, lerMeses, lerEstado, mensagensDiarias, movimentos, fmt } from './dados.js';
+import { usaNovo, lerMeses, lerEstado, mensagensDiarias, movimentos, novoParaMes, novoParaEstado, MESES, fmt } from './dados.js';
 
 setGlobalOptions({ region: 'europe-west1', maxInstances: 2, memory: '256MiB' });
 initializeApp();
@@ -28,13 +28,17 @@ async function enviar(tokens, x) {
 }
 
 // ---------- 1) quando o outro paga ou lança ----------
-export const avisoMovimento = onDocumentWritten('meses/{k}', async ev => {
-  const antes = ev.data?.before?.exists ? ev.data.before.data() : { i: {}, x: [] };
-  const depois = ev.data?.after?.exists ? ev.data.after.data() : null;
-  if (!depois) return;
-  // ainda é acionado por meses/{k} (o formato antigo continua a ser gravado); o plano já vem do formato novo
+// Acionado pelo formato novo (plano/geral/meses/{k}); substituiu o avisoMovimento, que era acionado por meses/{k}.
+// O documento do mês traz o plano desse mês (e, c) e o estado (i, x); um mês sem plano usa o plano geral.
+export const avisoMovimentoNovo = onDocumentWritten(MESES + '/{k}', async ev => {
+  const dDepois = ev.data?.after?.exists ? ev.data.after.data() : null;
+  if (!dDepois) return;
+  const dAntes = ev.data?.before?.exists ? ev.data.before.data() : {};
+  const antes = novoParaEstado(dAntes), depois = novoParaEstado(dDepois);
+  if (JSON.stringify(antes) === JSON.stringify(depois)) return; // só mudou o plano do mês (ajustes), não há movimentos
   const k = ev.params.k;
-  const { meses } = await lerMeses(db, await usaNovo(db)); const m = meses.find(q => q.k === k) || meses[0];
+  let m = dDepois.e && dDepois.c ? novoParaMes(dDepois) : null;
+  if (!m) { const { meses } = await lerMeses(db, true); m = meses.find(q => q.k === k) || meses[0]; }
   const evs = movimentos(m, antes, depois, Date.now());
   if (!evs.length) return;
   const [U, N] = await Promise.all([utilizadores(), nomes()]);
