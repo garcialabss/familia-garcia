@@ -3,7 +3,7 @@
 // ou estiver incompleto, usam o antigo. Corre sem rede: o Firestore é simulado em memória.
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { usaNovo, lerMeses, lerEstado, mensagensDiarias, movimentos } from '../functions/dados.js';
+import { usaNovo, lerMeses, lerEstado, mensagensDiarias, movimentos, novoParaMes, novoParaEstado } from '../functions/dados.js';
 
 // o mesmo código de conversão que a app usa para gravar o formato novo
 globalThis.window = globalThis;
@@ -72,6 +72,24 @@ await passo('avisos de movimento iguais (pagar, receber, lançar)', async () => 
     const a = movimentos(A.meses.find(q => q.k === m.k), { i: {}, x: [] }, depois, agora);
     assert.deepEqual(movimentos(B.meses.find(q => q.k === m.k), { i: {}, x: [] }, depois, agora), a, m.k);
     assert.ok(a.length >= 2);
+  }
+});
+await passo('aviso de movimento acionado pelo formato novo = acionado pelo antigo', async () => {
+  // o avisoMovimentoNovo recebe os documentos de plano/geral/meses/{k} (antes e depois) tal como a app os grava
+  const agora = 20_000_000;
+  for (const m of D.months) {
+    const antesOld = estados[m.k], depoisOld = JSON.parse(JSON.stringify(antesOld));
+    m.c.forEach((c, j) => { if (j % 3 === 0 && !(depoisOld.i[c[0]] || {}).ok) depoisOld.i[c[0]] = { ok: true, by: j % 2 ? 'U1' : 'U2', t: agora - 1000, ...(j % 4 === 0 ? { v: 12.5 } : {}) }; });
+    if (m.e[0]) depoisOld.i[m.e[0][0]] = { ok: true, by: 'U2', t: agora - 50 };
+    depoisOld.x.push({ id: 'novo-' + m.k, t: 'c', n: 'mercado', v: 23.4, c: 'Dia a dia', ok: true, by: 'U1', ts: agora - 10 });
+    const planoMes = N.meses[m.k];
+    const docAntes = { ...planoMes, ...estadoParaNovo(antesOld) }, docDepois = { ...planoMes, ...estadoParaNovo(depoisOld) };
+    const velho = movimentos(A.meses.find(q => q.k === m.k), antesOld, depoisOld, agora);
+    const novoEvs = movimentos(novoParaMes(docDepois), novoParaEstado(docAntes), novoParaEstado(docDepois), agora);
+    assert.deepEqual(novoEvs, velho, m.k);
+    assert.ok(velho.length >= 2, m.k + ': poucos movimentos no teste');
+    // um ajuste ao plano do mês (sem pagamentos) não gera avisos
+    assert.equal(JSON.stringify(novoParaEstado(docAntes)), JSON.stringify(novoParaEstado({ ...docAntes, n: 'outro nome' })));
   }
 });
 await passo('formato novo incompleto (falta um mês) → usa o antigo', async () => {
