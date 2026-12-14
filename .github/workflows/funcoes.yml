@@ -2,7 +2,7 @@ name: Publicar lembretes no Firebase
 on:
   push:
     branches: [main]
-    paths: ['functions/**', 'firebase.json']
+    paths: ['functions/**', 'firebase.json', 'tests/lembretes.mjs']
   workflow_dispatch:
 concurrency: funcoes
 permissions:
@@ -17,6 +17,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      # só publica se os lembretes lidos do formato novo derem exatamente o mesmo que do antigo
+      - run: node tests/lembretes.mjs
       - run: cd functions && npm install --no-audit --no-fund
       - uses: google-github-actions/auth@v2
         with:

@@ -6,8 +6,8 @@ name: Publicar a app (GitHub Pages)
 on:
   push:
     branches: [main]
-    # só documentação: não publica (o Pages aceita poucas publicações por hora e cada uma serve ficheiros vazios durante uns minutos)
-    paths-ignore: ['docs/**', '**/*.md']
+    # só documentação, lembretes (Firebase) ou o teste deles: não publica a app (o Pages aceita poucas publicações por hora e cada uma serve ficheiros vazios durante uns minutos)
+    paths-ignore: ['docs/**', '**/*.md', 'functions/**', 'tests/lembretes.mjs']
   workflow_dispatch:
     inputs:
       versao:
