@@ -43,7 +43,15 @@ Notas de desenho:
    que a ler o formato antigo. A gravação continua dupla: o formato antigo é mantido para as funções (lembretes)
    e para poder voltar atrás.
 
-Para depois: passar as funções (lembretes) a ler o formato novo e só então deixar de gravar o antigo.
+5. ✅ (14/12/2026) Lembretes a ler o formato novo: `functions/dados.js` segue o mesmo interruptor (`config/app.lerNovo`)
+   e lê `plano/geral` + `plano/geral/meses`, com o formato antigo como reserva se o novo faltar ou estiver incompleto.
+   `tests/lembretes.mjs` (corre antes de cada publicação das funções) confirma que dão exatamente as mesmas mensagens.
+   Cada lembrete diário regista em `avisos/_estado.formato` de que formato leu.
+
+Ainda por fazer (precisa de decisão do dono):
+- O aviso de movimento (`avisoMovimento`) continua a ser acionado por `meses/{k}` (formato antigo). Para passar a
+  `plano/geral/meses/{k}` é preciso substituir essa função na Google Cloud (a antiga deixa de existir).
+- Só depois disso a app pode deixar de gravar o formato antigo (os dados antigos ficam, só deixam de ser atualizados).
 
 ## Voltar atrás
 - Leitura: `await __REPO.desligarLeituraNova()` (a app volta a ler o formato antigo, que nunca deixou de ser gravado).
