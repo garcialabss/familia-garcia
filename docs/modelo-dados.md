@@ -48,10 +48,15 @@ Notas de desenho:
    `tests/lembretes.mjs` (corre antes de cada publicação das funções) confirma que dão exatamente as mesmas mensagens.
    Cada lembrete diário regista em `avisos/_estado.formato` de que formato leu.
 
-Ainda por fazer (precisa de decisão do dono):
-- O aviso de movimento (`avisoMovimento`) continua a ser acionado por `meses/{k}` (formato antigo). Para passar a
-  `plano/geral/meses/{k}` é preciso substituir essa função na Google Cloud (a antiga deixa de existir).
-- Só depois disso a app pode deixar de gravar o formato antigo (os dados antigos ficam, só deixam de ser atualizados).
+6. ✅ (14/12/2026, autorizado pelo dono) O aviso de movimento passou a ser `avisoMovimentoNovo`, acionado por
+   `plano/geral/meses/{k}`; a função antiga `avisoMovimento` (acionada por `meses/{k}`) foi substituída no deploy.
+   O documento do mês já traz o plano desse mês, por isso o aviso não precisa de ler mais nada.
+
+Ainda por fazer (precisa de autorização do dono, depois de uns dias a confirmar que os avisos chegam):
+- A app deixar de gravar o formato antigo (`config/plano`, `meses/`, `plano/acoes`). Os dados antigos ficam, só deixam
+  de ser atualizados. O lembrete de reserva manual (`scripts/lembretes.mjs`) ainda lê o formato antigo: passar também.
+- O deploy das funções avisou que não conseguiu limpar imagens antigas do build ("small monthly bill"); ver na consola
+  (Artifact Registry) e, se o dono autorizar, pôr uma regra de limpeza automática.
 
 ## Voltar atrás
 - Leitura: `await __REPO.desligarLeituraNova()` (a app volta a ler o formato antigo, que nunca deixou de ser gravado).
